@@ -15,7 +15,7 @@ def test_change_op_article():
     with TestClient(app) as c:
         c.post("/login", data={"login": settings.owner_login, "password": "owner-pass-1"})
         c.post(f"/finance/ops/{oid}/article", data={"article": "Оренда прим.Клініки"})
-        assert "/finance/ops/%d/article" % oid in c.get(f"/finance/ops?df={date.today()}&dt_={date.today()}").text
+        assert ('class="art-ed" data-id="%d"' % oid) in c.get(f"/finance/ops?df={date.today()}&dt_={date.today()}").text
     with SessionLocal() as db:
         assert db.get(FinOp, oid).category == "Оренда прим.Клініки"
 

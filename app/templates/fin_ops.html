@@ -101,7 +101,7 @@
     <td style="white-space:nowrap">{{ r.at|dt('%d.%m.%Y') }}<div class="tm">{{ r.at|dt('%H:%M:%S') }}</div></td>
     <td style="white-space:nowrap"><span class="dot {{ k }}"></span><span class="k-{{ k }}">{{ KL[k] }}</span><div class="num"><span class="src {{ r.src }}">{{ 'CRM' if r.src=='crm' else 'CB' }}</span>{{ r.num }}{% if r.sale_id %} <a href="/sales/{{ r.sale_id }}" target="_top" title="Відкрити чек" style="text-decoration:none">🧾</a>{% endif %}</div>{% if r.storned %}<div class="meta" style="color:var(--bad)">сторновано</div>{% endif %}</td>
     <td style="min-width:170px">{% set w = r.who if r.who and r.who != '—' else '' %}{% if r.who_link and w %}<a href="{{ r.who_link }}">{{ w }}</a>{% else %}{{ w or ('—' if not (r.basis or r.comment) else '') }}{% endif %}{% if w and (r.basis or r.comment) %} /{% endif %}{% if r.basis %}<div>{{ r.basis }}</div>{% endif %}{% if r.comment %}<div>{{ r.comment }}</div>{% endif %}</td>
-    <td style="min-width:140px">{% if r.src=='crm' and r.id and r.kind in ('income','expense') and not archive %}<form method="post" action="/finance/ops/{{ r.id }}/article" style="margin:0"><input type="hidden" name="back" value="{{ request.url.path }}?{{ request.url.query }}"><select name="article" onchange="this.form.submit()" title="Змінити статтю" style="border:0;background:transparent;padding:0;font:inherit;max-width:220px;cursor:pointer">{% set _l = (EXP if r.kind=='expense' else INC) %}{% if r.article not in _l %}<option selected>{{ r.article }}</option>{% endif %}{% for a in _l %}<option {{ 'selected' if a==r.article }}>{{ a }}</option>{% endfor %}</select></form>{% else %}{{ r.article }}{% endif %}</td>
+    <td style="min-width:140px">{% if r.src=='crm' and r.id and r.kind in ('income','expense') and not archive %}<span class="art-ed" data-id="{{ r.id }}" data-k="{{ r.kind }}" title="Змінити статтю" style="cursor:pointer;border-bottom:1px dashed #C9BFE6">{{ r.article }}</span>{% else %}{{ r.article }}{% endif %}</td>
     <td>{% if r.account %}<span class="acc">{{ r.account }}</span>{% endif %}{% if r.src=='crm' and r.id and r.kind=='income' and r.num.startswith('CRM-') and not archive %}<form method="post" action="/finance/ops/{{ r.id }}/no-fee" style="margin:4px 0 0"><input type="hidden" name="back" value="{{ request.url.path }}?{{ request.url.query }}"><button class="tm" title="{{ 'Повернути авто-комісію банку' if r.no_fee else 'Не нараховувати комісію банку на це надходження' }}" style="border:0;background:none;cursor:pointer;padding:0;{{ 'color:#5C4B82;font-weight:700' if r.no_fee }}">{{ '✓ без комісії банку' if r.no_fee else 'без комісії?' }}</button></form>{% endif %}{% if r.vid and r.vid != r.account %}<div><span class="acc {{ 'to' if r.kind=='transfer' }}">{{ r.vid }}</span></div>{% endif %}{% if not r.money and r.kind != 'transfer' %}<div class="tm">не гроші</div>{% endif %}</td>
     <td class="r"><span class="am {{ k }}">{{ '−' if r.sign < 0 else ('+' if r.sign > 0 and k != 'transfer' else '') }}{{ r.amount|uah }}</span></td>
     <td>{{ r.author }}</td>
@@ -162,6 +162,14 @@
   (function(){var u=new URLSearchParams(location.search),k=u.get('new');if(k&&['income','expense','transfer'].indexOf(k)>=0){jmOpen(k);
     var cb=u.get('cashbox'),s=document.querySelector('#jm-f select[name=cashbox]');if(cb&&s){if(![].some.call(s.options,function(o){return o.value===cb})){var o=document.createElement('option');o.textContent=cb;s.appendChild(o)}s.value=cb}}})();
   document.addEventListener('keydown',function(e){if(e.key==='Escape')jmClose()});
+  /* Стаття операції: випадаючий список будується лише після кліку (а не в кожному з сотень рядків — сторінка не «важчає»). */
+  document.addEventListener('click',function(e){var sp=e.target.closest('.art-ed');if(!sp||sp.dataset.open)return;sp.dataset.open='1';
+    var f=document.createElement('form');f.method='post';f.action='/finance/ops/'+sp.dataset.id+'/article';f.style.margin='0';
+    var b=document.createElement('input');b.type='hidden';b.name='back';b.value=location.pathname+location.search;f.appendChild(b);
+    var s=document.createElement('select');s.name='article';var cur=sp.textContent.trim(),L=CATS[sp.dataset.k]||[];
+    if(L.indexOf(cur)<0)L=[cur].concat(L);s.innerHTML=L.map(function(x){var o=document.createElement('option');o.textContent=x;if(x===cur)o.selected=true;return o.outerHTML}).join('');
+    s.onchange=function(){f.submit()};s.onblur=function(){if(!f.dataset.sent){sp.style.display='';f.remove();delete sp.dataset.open}};s.onchange=function(){f.dataset.sent='1';f.submit()};
+    f.appendChild(s);sp.style.display='none';sp.parentNode.appendChild(f);s.focus()});
 })();
 </script>
 {% endblock %}
