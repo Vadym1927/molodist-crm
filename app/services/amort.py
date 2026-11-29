@@ -144,7 +144,8 @@ def totals(db: Session, asset: AmortAsset, today: date | None = None) -> dict:
     else:
         res = float(asset.resource or 0)
         out["resource_left"] = round(res - used, 2)
-        if asset.product_id and stock_ledger_ready(db):       # фактичний залишок — зі складу (як у CleverBox), а не сумою періодів
+        has_base = asset.product_id and db.scalar(select(StockMove.id).where(StockMove.product_id == asset.product_id, StockMove.qty > 0).limit(1))
+        if has_base and stock_ledger_ready(db):                # лише коли на складі є прихід/стартовий залишок, інакше — за періодами       # фактичний залишок — зі складу (як у CleverBox), а не сумою періодів
             left = float(db.scalar(select(func.sum(StockMove.qty)).where(StockMove.product_id == asset.product_id)) or 0)
             out["used_periods"], out["resource_left"], out["from_stock"] = round(used, 2), round(left, 2), True
             used = res - left
