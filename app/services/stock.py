@@ -511,6 +511,17 @@ class DocRow:
         return pay_state(self.total, self.paid)
 
 
+def _line_cost(ln) -> float:
+    """Ціна рядка за одиницю обліку: з документа, інакше — собівартість товару (за упаковку ÷ коефіцієнт)."""
+    if ln.unit_cost:
+        return float(ln.unit_cost)
+    p = ln.product
+    if not p or not p.cost:
+        return 0.0
+    k = p.coef if p.coef and p.coef > 0 else 1
+    return float(p.cost) / k
+
+
 def doc_rows(db: Session, kind: str, limit: int = 200, archived: bool = False) -> list[DocRow]:
     from ..models import User
     from .payments import paid_map
@@ -538,7 +549,7 @@ def doc_rows(db: Session, kind: str, limit: int = 200, archived: bool = False) -
     out = []
     for d in docs:
         out.append(DocRow(d, len(d.lines), sum(abs(ln.qty or 0) for ln in d.lines),
-                          round(sum(abs(ln.qty or 0) * (ln.unit_cost or 0) for ln in d.lines), 2),
+                          round(sum(abs(ln.qty or 0) * _line_cost(ln) for ln in d.lines), 2),
                           round(paid.get(d.id, 0), 2), names.get(d.created_by) if d.created_by else None, modes.get(d.id) or {},
                           legal.get(d.id) or []))
     return out

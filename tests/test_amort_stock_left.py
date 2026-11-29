@@ -27,3 +27,16 @@ def test_consumable_left_from_stock():
             else:
                 st.value = prev
             db.commit()
+
+
+def test_inventory_list_sum_uses_product_cost():
+    from app.models import StockDoc, StockDocLine
+    from app.services import stock as st
+    with SessionLocal() as db:
+        p = Product(name="Інв сума тест", name_norm="інв сума тест", warehouse="vitrina", price=0, cost=300, coef=2, active=True)
+        db.add(p); db.flush()
+        d = st.new_doc(db, "inventory", wh_from="vitrina")
+        d.lines.append(StockDocLine(product_id=p.id, qty=4))
+        db.commit()
+        r = next(x for x in st.doc_rows(db, "inventory") if x.doc.id == d.id)
+        assert r.total == 600
