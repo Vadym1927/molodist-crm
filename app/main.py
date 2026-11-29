@@ -7371,6 +7371,40 @@ def stock_doc_pay(did: int, action: str = Form("paid"), fop: str = Form(""), amo
     return RedirectResponse(f"/stock/docs/{did}#pay", 303)
 
 
+@app.post("/stock/suppliers/{sid:int}/advance")
+def stock_supplier_advance(sid: int, action: str = Form("add"), amount: str = Form(""), comment: str = Form(""), doc: str = Form(""),
+                           back: str = Form(""), user: User = Depends(require("stock")), db: Session = Depends(db_dep)):
+    """Передоплата (аванс) постачальнику: add — внести / скоригувати залишок (+/−), use — зарахувати в оплату поставки
+    (без нової фіноперації: гроші вже сплачені раніше)."""
+    from .models import Supplier
+    from .services import payments as pay
+    x = db.get(Supplier, sid) or (_ for _ in ()).throw(HTTPException(404))
+    bal = float(x.advance or 0)
+    log = list(x.advance_log or [])
+    msg = ""
+    if action == "use":
+        d_ = db.get(StockDoc, int(doc)) if doc.isdigit() else None
+        g = pay.find_group(db, pay.group_key(d_)) if d_ else None
+        if g and bal > 0:
+            amt = min(_num(amount) or bal, bal, g.left)
+            done = pay.allocate(db, g, amt, fop="Передоплата постачальнику", user_id=user.id)
+            if done > 0:
+                x.advance = round(bal - done, 2)
+                log.append({"at": datetime.now().strftime("%d.%m.%Y %H:%M"), "amount": -done, "kind": "use", "doc": d_.number, "by": user.name})
+                msg = f"Зараховано {done:,.2f} ₴ передоплати в {d_.number}".replace(",", " ")
+    else:
+        amt = _num(amount)
+        if amt:
+            x.advance = round(bal + amt, 2)
+            log.append({"at": datetime.now().strftime("%d.%m.%Y %H:%M"), "amount": amt, "kind": "add", "comment": comment.strip()[:200], "by": user.name})
+            msg = f"Передоплата: {x.advance:,.2f} ₴".replace(",", " ")
+    x.advance_log = log[-50:]
+    db.commit()
+    audit(db, "stock.supplier_advance", "supplier", sid, user=user, op=action, amount=amount, doc=doc or None)
+    dest = back if back.startswith("/") else f"/stock?tab=suppliers&card={sid}"
+    return RedirectResponse(_with_msg(dest, msg or "Без змін"), 303)
+
+
 @app.get("/stock/drugs", response_class=HTMLResponse)
 def stock_drugs_page(request: Request, m: int = 1, all: str = "", user: User = Depends(require("stock")), db: Session = Depends(db_dep)):
     from .services import drug_stock as ds

@@ -822,6 +822,8 @@ class Supplier(Base):
     fx_at: Mapped[datetime | None] = mapped_column(DateTime)
     consignment: Mapped[bool | None] = mapped_column(Boolean)      # товар під реалізацію: платимо за продане (звіти реалізації)
     contacts: Mapped[list | None] = mapped_column(JSON)             # менеджери зі звернень: [{name, phone, thread, channel, at, appeal_id}]
+    advance: Mapped[float | None] = mapped_column(Float)            # передоплата (аванс) у постачальника, ₴ — ще не зарахована в поставки
+    advance_log: Mapped[list | None] = mapped_column(JSON)          # [{at, amount, kind: add|use, doc, comment, by}]
 
 
 class StockPayRow(Base):

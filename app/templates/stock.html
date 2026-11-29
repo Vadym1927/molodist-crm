@@ -190,7 +190,7 @@ dialog.sk-imp{border:0;border-radius:20px;padding:0;width:min(560px,96vw);box-sh
   <thead><tr><th>Постачальник</th><th>Контакт</th><th class="r">Товарів</th><th class="r">Поставок</th><th class="r">Оборот</th><th class="r">Борг</th><th>Остання поставка</th><th>Склади</th><th></th></tr></thead><tbody>
   {% for x in suppliers|sort(attribute='name') %}{% set a = agg[x.name.lower()] %}{% set ss = sstats.get(x.name.lower()) %}
     {% if not debt_only or (ss and ss.debt > 1) %}
-    <tr style="{{ 'background:var(--lavender)' if sel==x.name }}"><td><a href="?tab=suppliers&s={{ x.name|urlencode }}&per={{ per }}" data-sup="{{ x.id }}" style="font-weight:700;text-decoration:none" title="Відкрити картку постачальника">{{ x.name }}</a>{% if x.terms %}<div class="meta">{{ x.terms }}</div>{% endif %}</td>
+    <tr style="{{ 'background:var(--lavender)' if sel==x.name }}"><td><a href="?tab=suppliers&s={{ x.name|urlencode }}&per={{ per }}" data-sup="{{ x.id }}" style="font-weight:700;text-decoration:none" title="Відкрити картку постачальника">{{ x.name }}</a>{% if x.advance and x.advance > 0 %} <span class="pill ok" title="Передоплата постачальнику, ще не зарахована в поставки">аванс {{ x.advance|uah }}</span>{% endif %}{% if x.terms %}<div class="meta">{{ x.terms }}</div>{% endif %}</td>
       <td class="small">{{ x.contact or '' }}{{ (' · ' ~ x.phone) if x.phone }}{{ (' · ' ~ x.email) if x.email }}</td>
       <td class="r">{{ a.products or '—' }}</td><td class="r">{{ ss.n if ss and ss.n else '—' }}</td>
       <td class="r">{{ ss.turnover|uah if ss and ss.turnover else '—' }}</td>
