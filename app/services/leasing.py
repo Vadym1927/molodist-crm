@@ -191,7 +191,7 @@ def _jar_balance(db: Session) -> dict:
     from . import amort, cashboxes as cbx
     from ..integrations import monobank
     try:
-        j = monobank.jar(db, amort.OBSERV_JAR, refresh=False)
+        j = monobank.jar(db, amort.OBSERV_JAR)                  # оновлює кеш monobank, якщо старший за 5 хв
     except Exception:  # noqa: BLE001
         j = None
     if j and j.get("balance") is not None:
