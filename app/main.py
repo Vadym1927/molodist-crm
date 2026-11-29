@@ -7727,11 +7727,13 @@ async def stock_doc_save(did: int, request: Request, user: User = Depends(requir
             brands = [b for b in f.getlist("inv_brand") if b]
             n = st.inventory_keep(db, doc, brands or None, bool(f.get("inv_only_stock")))
             return RedirectResponse(f"/stock/docs/{did}?msg=Прибрано+рядків:+{n}", 303)
-        if action == "del_sel" and doc.status in ("draft", "sent"):
+        if action in ("del_sel", "keep_sel") and doc.status in ("draft", "sent"):
             ids = {int(x) for x in f.getlist("sel") if str(x).isdigit()}
             n = 0
+            if action == "keep_sel" and not ids:
+                return RedirectResponse(f"/stock/docs/{did}?err=Позначте+рядки,+які+залишити", 303)
             for ln in list(doc.lines):
-                if ln.id in ids:
+                if (ln.id in ids) == (action == "del_sel"):
                     db.delete(ln)
                     n += 1
             db.commit()

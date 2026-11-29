@@ -449,3 +449,12 @@ def test_inventory_brand_tools_and_print():
         assert r.status_code == 303
     with SessionLocal() as db:
         assert lid not in [ln.id for ln in db.get(StockDoc, did).lines]
+        rest = [ln.id for ln in db.get(StockDoc, did).lines]
+    if rest:
+        with TestClient(app) as c:
+            c.post("/login", data={"login": settings.owner_login, "password": "owner-pass-1"})
+            assert "Лишити лише позначені" in c.get(f"/stock/docs/{did}").text
+            r = c.post(f"/stock/docs/{did}", data={"action": "keep_sel", "sel": [str(rest[0])]}, follow_redirects=False)
+            assert r.status_code == 303
+        with SessionLocal() as db:
+            assert [ln.id for ln in db.get(StockDoc, did).lines] == [rest[0]]

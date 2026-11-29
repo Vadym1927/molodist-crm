@@ -97,6 +97,7 @@
   {% if d.kind=='inventory' and editable %}<button class="btn ghost" name="action" value="prefill">Додати товари складу{{ ' (вибрані бренди)' if wh_brands }}</button>
     {% if d.lines %}<button class="btn ghost" name="action" value="keep" onclick="return confirm('Прибрати з листа рядки, що не підходять під вибрані бренди / нульовий залишок?')">Лишити лише вибране</button>{% endif %}{% endif %}
   {% if d.lines and editable %}<button class="btn ghost" name="action" value="del_sel" onclick="if(!document.querySelector('input[name=sel]:checked')){alert('Позначте рядки галочками');return false}return confirm('Прибрати позначені рядки?')">Прибрати позначені</button>{% endif %}
+  {% if d.lines and editable %}<button class="btn ghost" name="action" value="keep_sel" onclick="var n=document.querySelectorAll('input[name=sel]:checked').length;if(!n){alert('Позначте галочками рядки, які треба залишити');return false}return confirm('Залишити лише позначені рядки ('+n+'), решту прибрати з документа?')">Лишити лише позначені</button>{% endif %}
   {% if d.lines %}<a class="btn ghost" href="/stock/docs/{{ d.id }}/print" target="_blank" onclick="return invPrint(this)">🖨 Друк</a>{% if d.kind=='inventory' %}<a class="btn ghost" href="/stock/docs/{{ d.id }}/print?blind=1" target="_blank" title="Без облікової кількості — рахують «наосліп»" onclick="return invPrint(this)">🖨 Друк без обліку</a>{% endif %}{% endif %}
   {% if d.kind=='order' %}
     {% if d.status=='draft' %}<button class="btn ghost" name="action" value="send">Позначити відправленим</button>{% endif %}
