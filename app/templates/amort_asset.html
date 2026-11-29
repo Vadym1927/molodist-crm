@@ -41,7 +41,7 @@ dialog.am-d{border:0;border-radius:18px;padding:0;width:min(460px,calc(100vw - 3
   <div class="card {{ 'neg' if t.diff > 0.5 }}"><span>До погашення</span><b>{{ t.diff|uah }}</b><small>за зафіксовані періоди</small></div>
   {% if a.kind == 'device' %}<div class="card"><span>Залишкова вартість</span><b>{{ t.residual|uah }}</b><small>{{ t.pct }}% амортизовано{% if t.end_at %} · до {{ t.end_at|dt('%m.%Y') }}{% endif %}</small></div>
   <div class="card"><span>План на місяць</span><b>{{ (t.per_month_plan or 0)|uah }}</b><small>{{ a.cost|uah }} / {{ '%g'|format(a.life_years or 0) }} р. / 12{% if a.avg_month %} · {{ '%g'|format(a.avg_month) }} проц./міс{% endif %}</small></div>
-  {% else %}<div class="card {{ 'neg' if t.over }}"><span>Залишок ресурсу</span><b>{{ '%g'|format(t.resource_left) }}</b><small>{{ UNITS.get(a.unit, '') }} · використано {{ '%g'|format(t.used) }} ({{ t.pct }}%)</small></div>
+  {% else %}<div class="card {{ 'neg' if t.over }}"><span>Залишок ресурсу</span><b>{{ '%g'|format(t.resource_left) }}</b><small>{{ UNITS.get(a.unit, '') }} · використано {{ '%g'|format(t.used) }} ({{ t.pct }}%){% if t.from_stock %} · за складом{% if (t.used_periods - t.used)|abs > 1 %}; за періодами нарахувань {{ '%g'|format(t.used_periods) }}{% endif %}{% endif %}</small></div>
   <div class="card"><span>Витрати на апарат</span><b>{{ t.spent|uah }}</b><small>з фонду</small></div>{% endif %}
   <div class="card"><span>{{ t.live.label }}</span><b>{{ t.live.amount|uah }}</b><small>{{ t.live.procs }} проц. · {{ '%g'|format(t.live.qty) }} {{ UNITS.get(a.unit, '') }} · ще не зафіксовано</small></div>
 </div>
