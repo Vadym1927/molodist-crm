@@ -317,11 +317,32 @@ def feeds_info(db: Session, c: dict, left: float, jar: float, today: date) -> di
     ids = [f["plan_id"] for f in feeds]
     paid = float(sum(float(i.amount_fact or i.amount or 0) for i in db.scalars(select(PayItem).where(PayItem.plan_id.in_(ids), PayItem.status == "paid"))))
     per = round(sum(float(f["amount"]) for f in feeds), 2)
-    start = max(_d(feeds[0].get("from")) or today, today.replace(day=1))
-    need = max(left - jar, 0)
-    months = int(-(-need // per)) if per else None
-    return {"feeds": feeds, "feed_month": per, "feed_from": _d(feeds[0].get("from")), "feed_paid": round(paid, 2),
-            "feed_end": _add_months(start, months - 1, 15) if months else None, "feed_months": months}
+    am_month = observ_amort_month(db, today)
+    f_from = _d(feeds[0].get("from")) or today
+    # прогноз по місяцях: банка + амортизація OBSERV щомісяця + з дати звільнення — перекази інвертора/батарей
+    need, months, m0 = max(left - jar, 0), 0, today.replace(day=1)
+    while need > 0.5 and months < 240 and (am_month or per):
+        mth = _add_months(m0, months, 1)
+        need -= am_month + (per if mth >= f_from.replace(day=1) else 0)
+        months += 1
+    months = months if need <= 0.5 else None
+    return {"feeds": feeds, "feed_month": per, "feed_from": f_from, "feed_paid": round(paid, 2), "am_month": am_month,
+            "feed_end": _add_months(m0, months - 1, 15) if months else None, "feed_months": months}
+
+
+def observ_amort_month(db: Session, today: date) -> float:
+    """Скільки в середньому за місяць амортизація OBSERV додає в банку (останні 3 повні місяці нарахувань)."""
+    from ..models import AmortAsset, AmortPeriod
+    from . import amort
+    a = db.scalar(select(AmortAsset).where(AmortAsset.jar == amort.OBSERV_JAR)) or \
+        db.scalar(select(AmortAsset).where(AmortAsset.name.ilike("%OBSERV%"), AmortAsset.kind == "device"))
+    if not a:
+        return 0.0
+    m_end = today.replace(day=1)
+    m_start = _add_months(m_end, -3, 1)
+    tot = sum(float(p.amount or 0) for p in db.scalars(select(AmortPeriod).where(AmortPeriod.asset_id == a.id))
+              if m_start <= date(p.year, p.month, 1) < m_end)
+    return round(tot / 3, 2)
 
 
 FEEDS_ROUND_KEY = "leasing_observ_feeds_8000"
