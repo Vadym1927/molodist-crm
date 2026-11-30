@@ -71,6 +71,12 @@
       <button class="btn">Зберегти режим</button>
     </form>
   </div>
+  {% if can(user,'book') %}<form method="post" action="/calendar/cb-import" style="margin-top:14px;border-top:1px solid var(--line,#ECE7E1);padding-top:12px">
+    <b class="small">Перенести записи, зроблені в CleverBox</b>
+    <p class="muted small" style="margin:4px 0 6px">Скопіюйте рядки з CleverBox (DETAIL: клієнт, № візиту, дата і час…) — CRM знайде ці візити й створить записи з тим самим пацієнтом, лікарем, часом і послугами. Уже перенесені не дублюються; CleverBox не змінюється.</p>
+    <textarea name="lines" rows="4" placeholder="Анна Константинова  16202  04.12.26 15:00 …" style="width:100%"></textarea>
+    <button class="btn ghost" style="margin-top:6px">Перенести записи</button>
+  </form>{% endif %}
 </div>
 {% endif %}
 {% if can(user,'migrate') %}

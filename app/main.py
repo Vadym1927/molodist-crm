@@ -4550,6 +4550,20 @@ def calendar_visit_adopt(v: str = Form(""), user: User = Depends(require("book")
     return {"ok": True, "id": a.id}
 
 
+@app.post("/calendar/cb-import")
+def calendar_cb_import(lines: str = Form(""), user: User = Depends(require("book")), db: Session = Depends(db_dep)):
+    """Записи, зроблені в CleverBox (рядки DETAIL: № візиту + дата) → записи CRM. CleverBox лише читається."""
+    from .integrations import cleverbox as _cbx
+    wanted = _cbx.parse_visit_lines(lines)
+    if not wanted:
+        return RedirectResponse("/data?err=Не+знайдено+номерів+візитів+з+датами#mode", 303)
+    rep = _cbx.import_visits(db, wanted, user_id=user.id)
+    audit(db, "appointment.cb_import", user=user, added=rep["added"], missing=rep["missing"], exists=rep["exists"])
+    msg = f"Перенесено {len(rep['added'])}, уже були {len(rep['exists'])}" + (f", не знайдено: {', '.join(map(str, rep['missing']))}" if rep["missing"] else "") + \
+        (f" · помилки: {'; '.join(rep['errors'])[:300]}" if rep["errors"] else "")
+    return RedirectResponse("/data?msg=" + quote(msg) + "#mode", 303)
+
+
 @app.get("/calendar/day-stats", response_class=HTMLResponse)
 def calendar_day_stats(request: Request, d: str = "", doc: int = 0, user: User = Depends(require("book")), db: Session = Depends(db_dep)):
     """Статистика дня (кнопка в календарі)."""

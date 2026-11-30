@@ -22,7 +22,7 @@ from sqlalchemy.orm import Session
 
 from ..config import settings
 from ..models import (Patient, Visit, ProductSale, CbService, Doctor, BeautyPlan, SyncState, Product, StockLevel,
-                      Check)
+                      Check, Appointment)
 from ..parsers.observ import norm
 
 log = logging.getLogger("cleverbox")
@@ -1146,4 +1146,84 @@ def _migrate(job, months: int, all_clients: bool, start_date: date | None, since
         _state(db, "last_sales_sync", datetime.now().isoformat(timespec="seconds"))
         _state(db, "last_migration", datetime.now().isoformat(timespec="seconds"))
         db.commit()
+    return rep
+
+
+VISIT_LINE_RE = re.compile(r"(?<!\d)(\d{4,7})\D{1,6}(\d{2})\.(\d{2})\.(\d{2,4})")
+
+
+def parse_visit_lines(text: str) -> dict[int, date]:
+    """«16202 04.12.26 15:00 …» (рядки з DETAIL CleverBox) → {№ візиту: дата}."""
+    out: dict[int, date] = {}
+    for m in VISIT_LINE_RE.finditer(text or ""):
+        y = int(m.group(4))
+        try:
+            out[int(m.group(1))] = date(y + 2000 if y < 100 else y, int(m.group(3)), int(m.group(2)))
+        except ValueError:
+            continue
+    return out
+
+
+def import_visits(db: Session, wanted: dict[int, date], cb: "CleverBox | None" = None, user_id: int | None = None) -> dict:
+    """Перенести конкретні візити CleverBox у записи CRM (автономний режим, лише читання з CleverBox).
+    Візит шукається в /visits за його датою; пацієнт — за cleverbox_id (немає — створюється). Повторно дублів не робить."""
+    from ..services import appointments as aps
+    rep = {"added": [], "exists": [], "missing": [], "errors": []}
+    have = {x for (x,) in db.execute(select(Appointment.cb_record_id).where(Appointment.cb_record_id.in_(list(wanted) or [0])))}
+    todo = {rid: d_ for rid, d_ in wanted.items() if rid not in have}
+    rep["exists"] = sorted(have)
+    if not todo:
+        return rep
+    HISTORY.on = True
+    try:
+        cb = cb or CleverBox()
+        names = _service_names(db)
+        by_cb = {p.cleverbox_id: p for p in db.scalars(select(Patient).where(Patient.cleverbox_id.is_not(None)))}
+        for day in sorted(set(todo.values())):
+            try:
+                rows = list(cb.visits_on(day))
+            except Exception as e:  # noqa: BLE001
+                rep["errors"].append(f"{day:%d.%m.%Y}: {e}")
+                continue
+            for v in rows:
+                try:
+                    rid = int(v.get("id") or 0)
+                except (TypeError, ValueError):
+                    continue
+                if rid not in todo or todo[rid] != day:
+                    continue
+                cid = int(v.get("client_id") or 0)
+                p = by_cb.get(cid)
+                if not p and cid:
+                    cl = v.get("client") or {}
+                    p = Patient(full_name=(cl.get("name") or f"Клієнт CleverBox #{cid}").strip(), cleverbox_id=cid,
+                                phone=(cl.get("phone") or "").split(",")[0].strip() or None)
+                    db.add(p)
+                    db.flush()
+                    by_cb[cid] = p
+                start = parse_dt(v.get("date_start"))
+                if not p or not start:
+                    continue
+                end = visit_end(v, start)
+                label = v.get("_status") or ""
+                for j, s in enumerate(visit_services(v)):
+                    sid = svc_id(s)
+                    ext = f"{rid}-{sid or j}"
+                    obj = db.scalar(select(Visit).where(Visit.source == "cb_visit", Visit.external_id == ext))
+                    if not obj:
+                        obj = Visit(source="cb_visit", external_id=ext, patient_id=p.id)
+                        db.add(obj)
+                    obj.service_id, obj.service_name = sid, svc_name(s, names, sid) or obj.service_name
+                    obj.master_name = s.get("master") or s.get("master_name") or v.get("master") or obj.master_name
+                    obj.starts_at, obj.ends_at, obj.status, obj.status_label = start, end, "booked", label
+                    obj.amount = float(v["total"]) if v.get("total") and len(v.get("services") or []) <= 1 else obj.amount
+                    obj.synced_at = datetime.utcnow()
+                db.flush()
+                a = aps.adopt_cb(db, rid, user_id)
+                if a:
+                    rep["added"].append(rid)
+        db.commit()
+    finally:
+        HISTORY.on = False
+    rep["missing"] = sorted(set(todo) - set(rep["added"]))
     return rep
