@@ -807,7 +807,7 @@ async def lifespan(app: FastAPI):
         sched.add_job(job_site_stats, "cron", hour=9, minute=5)
         sched.add_job(job_loyalty, "cron", hour=9, minute=5)
         sched.add_job(job_reconcile, "cron", hour=9, minute=0)
-        sched.add_job(job_amort, "cron", day="1,16", hour=9, minute=10)
+        sched.add_job(job_amort, "cron", day="1,16", hour=0, minute=5)    # одразу після кінця півмісяця
         sched.add_job(job_shop, "cron", hour=6, minute=40)
         sched.add_job(job_energy, "cron", hour="0,6,12,18", minute=7)
         sched.add_job(job_energy_report, "cron", hour=8, minute=0)

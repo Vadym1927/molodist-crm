@@ -122,6 +122,11 @@ def totals(db: Session, asset: AmortAsset, today: date | None = None) -> dict:
     accrued = float(asset.accrued_before or 0) + sum(float(p.amount or 0) for p in fixed)
     used = float(asset.used_before or 0) + sum(float(p.qty or 0) for p in fixed)
     live = live_period(db, asset, today)
+    py, pm, ph = prev_half(today)                             # минулий півмісяць уже закінчився, але нарахування (1-го / 16-го о 00:05)
+    if asset.active and not any(p.year == py and p.month == pm and p.half == ph for p in periods):   # ще не відбулось —
+        c = compute(db, asset, py, pm, ph)                    # рахуємо його як зафіксований, щоб борг не «зникав» до ранку
+        accrued += c["amount"]
+        used += c["qty"]
     fixed_accrued = accrued                                   # зафіксовано (нарахування 1-го / 16-го + перенесене)
     if not any(p.year == y and p.month == m and p.half == h and p.source == "sheet" for p in periods):
         accrued += live["amount"]                             # з поточним півмісяцем, що оновлюється після кожного візиту

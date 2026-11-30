@@ -40,3 +40,16 @@ def test_inventory_list_sum_uses_product_cost():
         db.commit()
         r = next(x for x in st.doc_rows(db, "inventory") if x.doc.id == d.id)
         assert r.total == 600
+
+
+def test_prev_half_counted_before_accrual():
+    from datetime import date as _d
+    with SessionLocal() as db:
+        p = Product(name="Апарат півмісяць тест", name_norm="апарат півмісяць тест", warehouse="equip", price=0, active=True)
+        db.add(p); db.flush()
+        a = AmortAsset(name="Апарат півмісяць", kind="device", cost=10000, life_years=5, rate=100, product_id=p.id, active=True)
+        db.add(a); db.flush()
+        db.add(StockMove(product_id=p.id, warehouse="equip", qty=-3, kind="procedure", at=datetime(2026, 11, 20, 12), ref="proc:1"))
+        db.commit()
+        t = am.totals(db, a, _d(2026, 12, 1))
+        assert t["fixed"] == 300 and t["diff"] == 300
