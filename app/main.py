@@ -257,6 +257,18 @@ async def job_campaigns():
         log.exception("campaigns job failed")
 
 
+def _competitors_job(job=None):
+    from .services import competitors as _cp
+    with SessionLocal() as db:
+        return _cp.crawl(db, job=job)
+
+
+async def job_competitors():
+    """Щопонеділка вночі: публічні дані конкурентів (kosmetolog.ua) — ціни, наявність, відгуки, хіти по наших брендах."""
+    from .services import jobs
+    jobs.start("Моніторинг конкурентів", _competitors_job)
+
+
 async def job_price_monitor():
     """Щогодини: ціни після синку CleverBox / поставок — зони подорожчання й сповіщення."""
     def _run():
@@ -791,6 +803,7 @@ async def lifespan(app: FastAPI):
         sched.add_job(job_campaigns, "interval", minutes=5)
         sched.add_job(job_message_statuses, "interval", minutes=30)
         sched.add_job(job_price_monitor, "cron", minute=40)
+        sched.add_job(job_competitors, "cron", day_of_week="mon", hour=4, minute=17)
         sched.add_job(job_stt, "interval", minutes=10, max_instances=1, coalesce=True,
                       next_run_time=datetime.now(sched.timezone) + timedelta(minutes=2))
         sched.add_job(job_checkbox, "cron", hour="8,14,23", minute=50)
@@ -14786,6 +14799,24 @@ def report_site_leads(request: Request, day: str = "", drop: int = 0, user: User
         d = date.today()
     return render(request, "report_site_leads.html", nav="reports", rows=ss.lead_sessions(db, d, drop=bool(drop)), drop=bool(drop), d=d, prev=d - timedelta(days=1), nxt=d + timedelta(days=1),
                   today=date.today())
+
+
+@app.get("/reports/competitors", response_class=HTMLResponse)
+def report_competitors(request: Request, brand: str = "", user: User = Depends(require("sales")), db: Session = Depends(db_dep)):
+    from .services import competitors as _cp, jobs
+    r = _cp.report(db)
+    run = next((j for j in jobs.JOBS.values() if j.title == "Моніторинг конкурентів" and j.status == "running"), None)
+    rows = [x for x in r["rows"] if not brand or (x["it"].brand or "") == brand]
+    return render(request, "competitors.html", nav="reports", r=r, rows=rows, brand=brand, run=run,
+                  brands=sorted({x["it"].brand for x in r["rows"] if x["it"].brand}))
+
+
+@app.post("/reports/competitors/refresh")
+def report_competitors_refresh(user: User = Depends(require("sales")), db: Session = Depends(db_dep)):
+    from .services import jobs
+    jobs.start("Моніторинг конкурентів", _competitors_job)
+    audit(db, "competitors.refresh", user=user)
+    return RedirectResponse(_with_msg("/reports/competitors", "Збір запущено — займе 15–25 хв (сайт просить не частіше 1 сторінки на 2 с)"), 303)
 
 
 @app.get("/reports/site", response_class=HTMLResponse)

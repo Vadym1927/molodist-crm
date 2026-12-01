@@ -2246,3 +2246,32 @@ class CoinTxn(Base):
     ref: Mapped[str | None] = mapped_column(String(60), index=True)
     comment: Mapped[str | None] = mapped_column(String(300))
     user_id: Mapped[int | None] = mapped_column(Integer)
+
+
+class CompetitorItem(Base):
+    """Товар конкурента (публічні дані сайту): остання ціна, наявність, відгуки, чи в «Хітах продажу»."""
+    __tablename__ = "competitor_items"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    site: Mapped[str] = mapped_column(String(30), index=True)
+    url: Mapped[str] = mapped_column(String(500), index=True)
+    name: Mapped[str | None] = mapped_column(String(300))
+    brand: Mapped[str | None] = mapped_column(String(120), index=True)
+    sku: Mapped[str | None] = mapped_column(String(80))
+    price: Mapped[float | None] = mapped_column(Float)
+    available: Mapped[bool | None] = mapped_column(Boolean)
+    reviews: Mapped[int | None] = mapped_column(Integer)
+    hit: Mapped[bool | None] = mapped_column(Boolean)
+    first_seen: Mapped[datetime | None] = mapped_column(DateTime)
+    seen_at: Mapped[datetime | None] = mapped_column(DateTime)
+
+
+class CompetitorSnap(Base):
+    """Знімок товару конкурента на дату — для приросту відгуків і змін ціни / наявності."""
+    __tablename__ = "competitor_snaps"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    item_id: Mapped[int] = mapped_column(ForeignKey("competitor_items.id", ondelete="CASCADE"), index=True)
+    day: Mapped[date] = mapped_column(Date, index=True)
+    price: Mapped[float | None] = mapped_column(Float)
+    available: Mapped[bool | None] = mapped_column(Boolean)
+    reviews: Mapped[int | None] = mapped_column(Integer)
+    hit: Mapped[bool | None] = mapped_column(Boolean)

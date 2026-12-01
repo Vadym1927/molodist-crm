@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Конкуренти · {{ r.site }}{% endblock %}
+{% block body %}
+<style>.cp-k{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin:0 0 14px}.cp-k div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px}.cp-k b{display:block;font:600 22px var(--sans)}.cp-k span{font-size:12px;color:var(--muted)}
+.up{color:#256B37;font-weight:600}.dn{color:#8C2F39;font-weight:600}.hit{display:inline-block;padding:2px 8px;border-radius:999px;background:#3B3050;color:#fff;font-size:11px}</style>
+<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px">
+  <div><h1 style="margin:0">Конкуренти: {{ r.site }}</h1>
+    <div class="muted small">Публічні дані сайту по наших брендах: ціна, наявність, кількість відгуків (приріст — непрямий сигнал продажів), «Хіти продажу». Оновлення — щопонеділка вночі.{% if r.last %} Останній збір: {{ r.last.strftime('%d.%m.%Y %H:%M') }}.{% endif %}</div></div>
+  <form method="post" action="/reports/competitors/refresh"><button class="btn" {{ 'disabled' if run }}>{{ 'Збір іде… ' ~ (run.progress[-1] if run.progress else '') if run else 'Оновити зараз' }}</button></form></div>
+{% if request.query_params.get('msg') %}<div class="alert ok">{{ request.query_params.get('msg') }}</div>{% endif %}
+{% if not r.rows %}<div class="card muted">Даних ще немає — натисніть «Оновити зараз» (перший збір 15–25 хв).</div>{% else %}
+<div class="cp-k"><div><b>{{ r.rows|length }}</b><span>товарів наших брендів у них</span></div>
+  <div><b>{{ r.hits|length }}</b><span>з них у «Хітах продажу»</span></div>
+  <div><b>{{ r.missing|length }}</b><span>немає в нашому магазині</span></div>
+  <div><b>{{ r.rows|selectattr('diff')|selectattr('diff', 'gt', 0)|list|length }}</b><span>де ми дорожчі</span></div></div>
+<form class="small" style="margin-bottom:10px">Бренд: <select name="brand" onchange="this.form.submit()"><option value="">усі</option>{% for b in brands %}<option {{ 'selected' if b == brand }}>{{ b }}</option>{% endfor %}</select></form>
+<div class="card" style="padding:0;overflow:auto"><table class="tbl" style="width:100%">
+<thead><tr><th>Товар у них</th><th>Бренд</th><th style="text-align:right">Їхня ціна</th><th style="text-align:right">Наша</th><th>Наявність</th><th style="text-align:right">Відгуків</th><th style="text-align:right">+7 днів</th><th style="text-align:right">+30 днів</th></tr></thead><tbody>
+{% for x in rows %}{% set it = x.it %}<tr>
+<td><a href="{{ it.url }}" target="_blank" rel="noopener">{{ it.name }}</a>{% if it.hit %} <span class="hit">хіт</span>{% endif %}{% if not x.ours %} <span class="small muted">· у нас немає</span>{% endif %}</td>
+<td class="small">{{ it.brand }}</td><td style="text-align:right">{{ (it.price or 0)|uah }}</td>
+<td style="text-align:right">{% if x.ours %}<a href="https://molodist.store/shop/{{ x.ours.slug }}/" target="_blank">{{ x.ours.price|uah }}</a>{% if x.diff %} <span class="{{ 'dn' if x.diff > 0 else 'up' }} small">{{ '+' if x.diff > 0 }}{{ x.diff }}</span>{% endif %}{% else %}—{% endif %}</td>
+<td class="small">{{ 'є' if it.available else ('немає' if it.available is not none else '—') }}</td>
+<td style="text-align:right">{{ it.reviews if it.reviews is not none else '—' }}</td>
+<td style="text-align:right">{% if x.d7 %}<span class="up">+{{ x.d7 }}</span>{% elif x.d7 == 0 %}0{% else %}<span class="muted">—</span>{% endif %}</td>
+<td style="text-align:right">{% if x.d30 %}<span class="up">+{{ x.d30 }}</span>{% elif x.d30 == 0 %}0{% else %}<span class="muted">—</span>{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>
+<div class="muted small" style="margin-top:8px">«Наша» — схожий товар у molodist.store за назвою (автоматично, може помилятися); +/− — наскільки ми дорожчі / дешевші. Приріст відгуків зʼявиться після другого збору.</div>{% endif %}
+{% endblock %}

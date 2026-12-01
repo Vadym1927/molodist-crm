@@ -1375,3 +1375,29 @@ def test_code_requests_list():
         db.commit()
         r = scu.code_requests(db)
         assert any(x["phone"] == "380671230000" and not x["used"] for x in r)
+
+
+def test_competitors_parse_and_crawl(monkeypatch):
+    from app.services import competitors as cp
+    prod = ('<html><head><meta property="product:brand" content="Good Hair (Regenera)"><meta property="product:availability" content="instock">'
+            '<meta property="product:price:amount" content="1750"></head><body><h1>Лосьйон Good Hair Hair Lotion with Kopyrrol 5% 100 мл</h1>'
+            '<div itemprop="review">a</div><div itemprop="review">b</div></body></html>')
+    p = cp.parse_product(prod)
+    assert p["price"] == 1750 and p["available"] and p["reviews"] == 2 and "Regenera" in p["brand"]
+    assert cp.brand_match("Good Hair (Regenera)", {"regenera": "Regenera"}) == "Regenera"
+    assert cp.brand_match("Image Skincare", {"image": "IMAGE"}) == "IMAGE"
+    pages = {"/ua/all-brands/": "<a href='/ua/regenera-activa/'>Good Hair (Regenera)</a><a href='/ua/x/'>Other</a>",
+             "/ua/": "<div class='catalogTabs-content j-special-offers-content'><ul><li><a href='/ua/products/1-a/'>A</a></li></ul></div>",
+             "/ua/regenera-activa/": "<a href='/ua/products/1-a/'>A</a><a href=\"/ua/products/2-b/\">B</a><a href='/ua/regenera-activa/filter/page=2/'>2</a>",
+             "/ua/products/1-a/": prod, "/ua/products/2-b/": prod.replace("Good Hair (Regenera)", "Чужий бренд")}
+
+    class H:
+        def get(self, url):
+            path = url.replace("https://kosmetolog.ua", "")
+            return type("R", (), {"status_code": 200 if path in pages else 404, "text": pages.get(path, "")})()
+    monkeypatch.setattr(cp, "our_brands", lambda db: {"regenera": "Regenera"})
+    with SessionLocal() as db:
+        r = cp.crawl(db, http=H(), pause=0)
+        assert r["products"] == 1 and r["hits"] == 1 and r["pages"] == 5
+        rep = cp.report(db)
+        assert rep["rows"] and rep["rows"][0]["it"].hit and rep["rows"][0]["it"].brand == "Regenera"
