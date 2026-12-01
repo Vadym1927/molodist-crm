@@ -42,4 +42,10 @@
 </tr>{% else %}<tr><td colspan="12" class="muted">Поки нікого.</td></tr>{% endfor %}
 </tbody></table></div>
 <div class="muted small" style="margin-top:8px">«Замовлень» — оплачені / виконані; у дужках — ще не оплачені. ♡ — товарів у списку бажань.</div>
+<div class="card" id="codes" style="margin-top:14px;padding:0;overflow:auto"><div style="padding:14px 16px 6px"><b>Входи за кодом (30 днів)</b> <span class="muted small">хто ввів телефон на сайті й отримав код; «не увійшов» — можна передзвонити</span></div>
+<table class="tbl" style="width:100%"><thead><tr><th>Коли</th><th>Телефон</th><th>Пацієнт</th><th>Канал</th><th>Результат</th></tr></thead><tbody>
+{% for x in codes %}<tr><td class="small" style="white-space:nowrap">{{ x.at.strftime('%d.%m %H:%M') if x.at }}</td><td><a href="tel:+{{ x.phone }}">{{ x.phone }}</a></td>
+<td>{% if x.patient %}<a href="/patients/{{ x.patient.id }}">{{ x.patient.full_name }}</a>{% else %}<span class="muted">новий номер</span>{% endif %}</td><td class="small">{{ {'sms':'SMS','telegram':'Telegram','viber':'Viber'}.get(x.channel, x.channel or '—') }}</td>
+<td class="small">{% if x.order %}<a href="/shop-orders/{{ x.order.id }}">замовив {{ x.order.number }}</a>{% elif x.used %}увійшов, не купив{% else %}<b style="color:#8C2F39">не увійшов</b>{% if x.tries %} · невірних спроб {{ x.tries }}{% endif %}{% endif %}</td></tr>
+{% else %}<tr><td colspan="5" class="muted">Запитів не було.</td></tr>{% endfor %}</tbody></table></div>
 {% endblock %}

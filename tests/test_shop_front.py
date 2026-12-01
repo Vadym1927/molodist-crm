@@ -1360,3 +1360,14 @@ def test_cart_path_guess_and_sid():
         assert p and p["guess"] and len(p["rows"]) == 2
         c.sid = "cartsid1"; db.commit()
         assert ss.cart_path(db, c)["guess"] is False
+
+
+def test_code_requests_list():
+    from datetime import datetime as _dt
+    from app.models import ShopCode
+    from app.services import shop_customers as scu
+    with SessionLocal() as db:
+        db.add(ShopCode(phone="380671230000", code_hash="x", created_at=_dt.now(), expires_at=_dt.now(), channel="sms", used=False))
+        db.commit()
+        r = scu.code_requests(db)
+        assert any(x["phone"] == "380671230000" and not x["used"] for x in r)

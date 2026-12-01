@@ -94,3 +94,27 @@ def rows(db: Session, q: str = "", sort: str = "new", flt: str = "", since: date
            "coins": round(sum(float(v or 0) for v in coins.values())), "carts": sum(1 for v in carts.values() if v)}
     kpi["ltv"] = round(kpi["revenue"] / len(buyers), 2) if buyers else 0
     return {"rows": out, "kpi": kpi}
+
+
+
+def code_requests(db, days: int = 30) -> list[dict]:
+    """Запити кодів входу в кабінет магазину: хто ввів телефон, чи увійшов (код використано), чи потім купив."""
+    from datetime import datetime, timedelta
+    from sqlalchemy import select
+    from ..models import Patient, ShopCode, SiteOrder
+    since = datetime.now() - timedelta(days=days)
+    codes = list(db.scalars(select(ShopCode).where(ShopCode.created_at >= since).order_by(ShopCode.id.desc()).limit(300)))
+    phones = {c.phone for c in codes}
+    pts = {}
+    for p in db.scalars(select(Patient).where(Patient.phone.in_([x.lstrip("+") for x in phones] + list(phones) or ["-"]))):
+        pts[(p.phone or "").lstrip("+")] = p
+    orders = {}
+    for o in db.scalars(select(SiteOrder).where(SiteOrder.source == "crm", SiteOrder.created_at >= since)):
+        orders.setdefault((o.phone or "").lstrip("+"), []).append(o)
+    out = []
+    for c in codes:
+        ph = (c.phone or "").lstrip("+")
+        later = [o for o in orders.get(ph, []) if o.created_at and c.created_at and o.created_at >= c.created_at]
+        out.append({"at": c.created_at, "phone": ph, "patient": pts.get(ph), "channel": c.channel or "", "used": bool(c.used), "tries": c.tries or 0,
+                    "order": later[0] if later else None})
+    return out

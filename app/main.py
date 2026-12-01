@@ -11795,7 +11795,7 @@ def shop_customers_page(request: Request, q: str = "", sort: str = "new", f: str
     sort = sort if sort in sc.SORTS else "new"
     f = f if f in sc.FILTERS else ""
     return render(request, "shop_customers.html", nav="shop", shop_tab="customers", shop_cnt=_shop_cnt(db), r=sc.rows(db, q, sort, f),
-                  q=q, sort=sort, f=f, SORTS=sc.SORTS, FILTERS=sc.FILTERS)
+                  q=q, sort=sort, f=f, SORTS=sc.SORTS, FILTERS=sc.FILTERS, codes=sc.code_requests(db))
 
 
 @app.get("/shop-kpi", response_class=HTMLResponse)
