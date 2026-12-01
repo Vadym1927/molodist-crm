@@ -714,6 +714,8 @@ def test_google_reviews_and_new_posts(monkeypatch):
         assert "Відгуки про MOLODIST" in c.get("/_shop/contacts/").text
         assert "Чим замінити ретинол" in c.get("/_shop/blog/").text
         assert c.get("/_shop/blog/yakyi-spf-obraty-dlia-zhyrnoi-shkiry/").status_code == 200
+        dm = c.get("/_shop/blog/kosmetyka-demax-yak-pidibraty/")
+        assert dm.status_code == 200 and "Косметика Demax" in dm.text
 
 
 def test_old_service_pages_redirect():
