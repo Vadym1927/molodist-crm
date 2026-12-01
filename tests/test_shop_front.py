@@ -716,6 +716,8 @@ def test_google_reviews_and_new_posts(monkeypatch):
         assert c.get("/_shop/blog/yakyi-spf-obraty-dlia-zhyrnoi-shkiry/").status_code == 200
         dm = c.get("/_shop/blog/kosmetyka-demax-yak-pidibraty/")
         assert dm.status_code == 200 and "Косметика Demax" in dm.text
+        rj = c.get("/_shop/blog/maska-z-ekzosomamy-rejuran/")
+        assert rj.status_code == 200 and "Маска з екзосомами Rejuran" in rj.text
 
 
 def test_old_service_pages_redirect():
