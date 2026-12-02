@@ -56,3 +56,6 @@ def test_reconcile():
         a.start = datetime(2026, 12, 4, 11); db.commit()
         r = cbx.reconcile_visits(db, date(2026, 12, 4), date(2026, 12, 4), cb=CB())
         assert [m["id"] for m in r["moved"]] == [990301]
+        a.cb_record_id = 990399; db.commit()
+        r = cbx.reconcile_visits(db, date(2026, 12, 4), date(2026, 12, 4), cb=CB())
+        assert [m["id"] for m in r["gone"]] == [990399] and [m["id"] for m in r["missing"]] == [990301]

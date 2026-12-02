@@ -1245,7 +1245,7 @@ def reconcile_visits(db: Session, d_from: date, d_to: date, apply: bool = False,
     missing — є в CleverBox, немає в CRM (apply=True — переносимо); cancelled — у CleverBox скасовано, а в CRM запис активний;
     moved — час у CleverBox інший, ніж у CRM. Запис CRM, створений вручну на того ж пацієнта й час, вважається наявним."""
     rep = {"from": d_from.isoformat(), "to": d_to.isoformat(), "total": 0, "ok": 0, "missing": [], "cancelled": [], "moved": [],
-           "errors": [], "added": []}
+           "gone": [], "errors": [], "added": []}
     HISTORY.on = True
     days: dict[date, list] = {}
     try:
@@ -1265,6 +1265,8 @@ def reconcile_visits(db: Session, d_from: date, d_to: date, apply: bool = False,
     by_rid = {a.cb_record_id: a for a in appts if a.cb_record_id}
     native = {(a.patient_id, a.start) for a in appts if a.status != "cancelled"}
     todo: dict[int, date] = {}
+    names = _service_names(db)
+    seen_rids: set[int] = set()
     for day, rows in sorted(days.items()):
         for v in rows:
             try:
@@ -1277,8 +1279,9 @@ def reconcile_visits(db: Session, d_from: date, d_to: date, apply: bool = False,
             cl = v.get("client") or {}
             p = by_cb.get(int(v.get("client_id") or 0))
             name = (p.full_name if p else (cl.get("name") or "")).strip() or f"клієнт #{v.get('client_id')}"
-            row = {"id": rid, "at": start.strftime("%d.%m.%Y %H:%M"), "name": name,
-                   "svc": ", ".join(str(s.get("name") or "") for s in visit_services(v))[:120]}
+            seen_rids.add(rid)
+            row = {"id": rid, "at": start.strftime("%d.%m.%Y %H:%M"), "name": name, "master": str(v.get("master") or "")[:40],
+                   "svc": ", ".join(filter(None, (svc_name(s, names, svc_id(s)) or "" for s in visit_services(v))))[:120]}
             a = by_rid.get(rid)
             if CANCEL_RE.search(v.get("_status") or ""):
                 if a and a.status in ("booked", "confirmed"):
@@ -1295,6 +1298,12 @@ def reconcile_visits(db: Session, d_from: date, d_to: date, apply: bool = False,
             else:
                 rep["missing"].append(row)
                 todo[rid] = day
+    ok_days = set(days)                                      # запис CRM з № CleverBox, якого CleverBox за ці дні вже не віддає —
+    for a in appts:                                          # там його скасували або перенесли на іншу дату
+        if a.cb_record_id and a.status in ("booked", "confirmed") and a.start.date() in ok_days and a.cb_record_id not in seen_rids:
+            rep["gone"].append({"id": a.cb_record_id, "appt": a.id, "at": a.start.strftime("%d.%m.%Y %H:%M"),
+                                "name": a.patient.full_name if a.patient else "", "svc": ", ".join(x.get("name", "") for x in (a.services or []))[:120]})
+    rep["gone"].sort(key=lambda r: datetime.strptime(r["at"], "%d.%m.%Y %H:%M"))
     if apply and todo:
         r2 = import_visits(db, todo, cb=_CachedCB(days), user_id=user_id)
         rep["added"] = r2["added"]

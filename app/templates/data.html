@@ -88,8 +88,8 @@
       <button class="btn" name="apply" value="1">Звірити й перенести, чого бракує</button>
     </form>
     {% if cbrec %}<div class="small" style="margin-top:8px"><span class="muted">Остання звірка {{ cbrec.checked_at }} · {{ cbrec.from }} — {{ cbrec.to }}:</span>
-      записів {{ cbrec.total }}, збігаються {{ cbrec.ok }}, перенесено {{ cbrec.added|length }}, бракує <b>{{ cbrec.missing|length }}</b>, скасовані в CleverBox <b>{{ cbrec.cancelled|length }}</b>, інший час <b>{{ cbrec.moved|length }}</b>
-      {% for title, rows in [('Бракує в CRM', cbrec.missing), ('У CleverBox скасовано, у CRM активний', cbrec.cancelled), ('Час відрізняється', cbrec.moved)] %}{% if rows %}
+      записів {{ cbrec.total }}, збігаються {{ cbrec.ok }}, перенесено {{ cbrec.added|length }}, бракує <b>{{ cbrec.missing|length }}</b>, скасовані в CleverBox <b>{{ cbrec.cancelled|length }}</b>, інший час <b>{{ cbrec.moved|length }}</b>, немає в CleverBox <b>{{ (cbrec.gone or [])|length }}</b>
+      {% for title, rows in [('Бракує в CRM', cbrec.missing), ('У CleverBox скасовано, у CRM активний', cbrec.cancelled), ('Час відрізняється', cbrec.moved), ('Є в CRM, у CleverBox уже немає (там скасували або перенесли)', cbrec.gone or [])] %}{% if rows %}
       <div style="margin-top:6px"><b>{{ title }}</b><table class="small">{% for r in rows %}<tr><td>№{{ r.id }}</td><td>{{ r.at }}{% if r.crm_at %} <span class="muted">(у CRM {{ r.crm_at }})</span>{% endif %}</td><td>{{ r.name }}</td><td class="muted">{{ r.svc }}</td></tr>{% endfor %}</table></div>{% endif %}{% endfor %}
       {% if cbrec.errors %}<div class="bad-t">Помилки: {{ cbrec.errors|join('; ') }}</div>{% endif %}</div>{% endif %}
   </div>{% endif %}

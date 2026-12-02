@@ -4673,7 +4673,7 @@ def calendar_cb_reconcile(days: int = Form(14), start: str = Form(""), apply: st
         return RedirectResponse(_with_err("/data#cbrec", f"CleverBox не відповів: {str(e)[:160]}"), 303)
     audit(db, "appointment.cb_reconcile", user=user, added=rep["added"], missing=[m["id"] for m in rep["missing"]], n=rep["total"])
     msg = f"Звірено {rep['total']} записів CleverBox: збігаються {rep['ok']}, перенесено {len(rep['added'])}, бракує {len(rep['missing'])}, " \
-          f"скасовані в CleverBox {len(rep['cancelled'])}, інший час {len(rep['moved'])}"
+          f"скасовані в CleverBox {len(rep['cancelled'])}, інший час {len(rep['moved'])}, у CleverBox уже немає {len(rep['gone'])}"
     return RedirectResponse(_with_msg("/data#cbrec", msg), 303)
 
 
