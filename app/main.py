@@ -1013,6 +1013,27 @@ async def http_exc(request: Request, exc: HTTPException):
                                       "code": exc.status_code, "detail": exc.detail}, status_code=exc.status_code)
 
 
+@app.exception_handler(Exception)
+async def unhandled_exc(request: Request, exc: Exception):
+    """Будь-який необроблений збій: у журнал збоїв + зрозуміла сторінка замість «Internal Server Error»."""
+    from .services import errlog
+    user = getattr(request.state, "user", None)
+    try:
+        errlog.record(request.url.path + (("?" + request.url.query) if request.url.query else ""), request.method,
+                      getattr(user, "name", None), exc)
+    except Exception:           # noqa: BLE001
+        pass
+    msg = "Сталася помилка. Ми вже її бачимо в журналі збоїв — спробуйте ще раз або поверніться назад."
+    if request.url.path.startswith("/api/") or "json" in (request.headers.get("content-type") or "") \
+            or "application/json" in (request.headers.get("accept") or ""):
+        return JSONResponse({"error": msg, "detail": msg}, status_code=500)
+    try:
+        return templates.TemplateResponse(request, "error.html", {"request": request, "user": None, "nav": "", "code": 500, "detail": msg},
+                                          status_code=500)
+    except Exception:           # noqa: BLE001
+        return HTMLResponse(f"<p>{msg}</p><p><a href='javascript:history.back()'>Назад</a></p>", status_code=500)
+
+
 def render(request: Request, name: str, **ctx):
     user = getattr(request.state, "user", None)
     counts = None
@@ -4090,6 +4111,19 @@ def work_mode_save(autonomous: str = Form(""), since: str = Form(""), test: str 
 def data_coverage(request: Request, user: User = Depends(require("migrate")), db: Session = Depends(db_dep)):
     from .services import data_coverage as dc
     return render(request, "data_coverage.html", nav="data", s=dc.summary(db), dups=dc.product_sale_dups(db))
+
+
+@app.get("/data/errors", response_class=HTMLResponse)
+def data_errors(request: Request, user: User = Depends(require("users")), db: Session = Depends(db_dep)):
+    from .services import errlog
+    return render(request, "data_errors.html", nav="data", rows=errlog.recent(db))
+
+
+@app.post("/data/errors/clear")
+def data_errors_clear(user: User = Depends(require("users")), db: Session = Depends(db_dep)):
+    from .services import errlog
+    errlog.clear(db)
+    return RedirectResponse("/data/errors", 303)
 
 
 @app.get("/data", response_class=HTMLResponse)

@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block body %}
+{% if can(user,'users') %}<div style="text-align:right;margin-bottom:6px"><a class="btn ghost" href="/data/errors">⚠️ Журнал збоїв</a></div>{% endif %}
 <h1>Дані: експорт, імпорт, перенос</h1>
 <p class="muted">Вивантаження звітів і файлів, завантаження таблиць з інших систем, повний перенос з CleverBox та резервна копія для переїзду на інший сервер.</p>
 

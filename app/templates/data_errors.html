@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Журнал збоїв{% endblock %}
+{% block body %}
+<div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+  <div><a class="btn ghost" href="/data">‹ Назад</a></div>
+  {% if rows %}<form method="post" action="/data/errors/clear"><button class="btn ghost">Очистити журнал</button></form>{% endif %}
+</div>
+<h1>Журнал збоїв</h1>
+<p class="muted small">Сторінки й дії, які завершилися помилкою (останні {{ rows|length }}). Власник також отримує сповіщення в Telegram — не частіше ніж раз на годину на ту саму помилку.</p>
+<div class="card" style="overflow:auto"><table class="small">
+  <thead><tr><th>Коли</th><th>Хто</th><th>Сторінка</th><th>Помилка</th><th>Де в коді</th></tr></thead><tbody>
+  {% for r in rows %}<tr><td style="white-space:nowrap">{{ r.at }}</td><td>{{ r.user or '—' }}</td>
+    <td style="word-break:break-all;max-width:260px"><code>{{ r.method }} {{ r.path }}</code></td>
+    <td style="max-width:320px;word-break:break-word"><b>{{ r.type }}</b><div class="muted">{{ r.msg }}</div></td>
+    <td class="muted" style="font-size:11px">{% for w in r.where %}<div>{{ w }}</div>{% endfor %}</td></tr>
+  {% else %}<tr><td colspan="5" class="muted">Збоїв не зафіксовано 🎉</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}
