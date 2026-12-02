@@ -29,3 +29,30 @@ def test_parse_and_import():
         assert a.start.hour == 15 and a.end.hour == 16 and db.get(Patient, a.patient_id).full_name == "Тест Імпорт Анна"
         rep2 = cbx.import_visits(db, {990202: date(2026, 12, 4)}, cb=fake)
         assert rep2["exists"] == [990202] and not rep2["added"]
+
+
+def test_reconcile():
+    from datetime import datetime
+    class CB:
+        def visits_on(self, day):
+            if day == date(2026, 12, 4):
+                return [{"id": 990301, "client_id": 7770002, "client": {"name": "Звірка Нова"}, "date_start": "2026-12-04 10:00:00",
+                         "date_end": "2026-12-04 11:00:00", "services": [{"id": 1, "name": "Пілінг"}]},
+                        {"id": 990302, "client_id": 7770003, "client": {"name": "Звірка Скасована"}, "date_start": "2026-12-04 12:00:00",
+                         "_status": "Скасовано", "services": [{"id": 1, "name": "Пілінг"}]},
+                        {"id": 990303, "client_id": 7770004, "client": {"name": "Звірка Ручна"}, "date_start": "2026-12-04 14:00:00",
+                         "services": [{"id": 1, "name": "Пілінг"}]}]
+            return []
+    with SessionLocal() as db:
+        p = Patient(full_name="Звірка Ручна", cleverbox_id=7770004)
+        db.add(p); db.flush()
+        db.add(Appointment(patient_id=p.id, start=datetime(2026, 12, 4, 14), end=datetime(2026, 12, 4, 15), status="booked"))
+        db.commit()
+        r = cbx.reconcile_visits(db, date(2026, 12, 4), date(2026, 12, 5), cb=CB())
+        assert r["total"] == 2 and r["ok"] == 1 and [m["id"] for m in r["missing"]] == [990301] and not r["added"]
+        r = cbx.reconcile_visits(db, date(2026, 12, 4), date(2026, 12, 5), apply=True, cb=CB())
+        assert r["added"] == [990301] and not r["missing"]
+        a = db.query(Appointment).filter(Appointment.cb_record_id == 990301).one()
+        a.start = datetime(2026, 12, 4, 11); db.commit()
+        r = cbx.reconcile_visits(db, date(2026, 12, 4), date(2026, 12, 4), cb=CB())
+        assert [m["id"] for m in r["moved"]] == [990301]

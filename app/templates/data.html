@@ -78,6 +78,21 @@
     <textarea name="lines" rows="4" placeholder="Анна Константинова  16202  04.12.26 15:00 …" style="width:100%"></textarea>
     <button class="btn ghost" style="margin-top:6px">Перенести записи</button>
   </form>{% endif %}
+  {% if can(user,'book') %}<div id="cbrec" style="margin-top:14px;border-top:1px solid var(--line,#ECE7E1);padding-top:12px">
+    <b class="small">Звірити записи з CleverBox</b>
+    <p class="muted small" style="margin:4px 0 6px">CRM прочитає календар CleverBox за обраний період і покаже, яких записів у нас бракує, які там скасовані або перенесені. CleverBox не змінюється.</p>
+    <form method="post" action="/calendar/cb-reconcile" class="row" style="gap:8px;flex-wrap:wrap;align-items:center">
+      <label class="small">з <input type="date" name="start" value="{{ today.isoformat() if today else '' }}"></label>
+      <label class="small">днів <input type="number" name="days" value="14" min="1" max="31" style="width:70px"></label>
+      <button class="btn ghost">Лише звірити</button>
+      <button class="btn" name="apply" value="1">Звірити й перенести, чого бракує</button>
+    </form>
+    {% if cbrec %}<div class="small" style="margin-top:8px"><span class="muted">Остання звірка {{ cbrec.checked_at }} · {{ cbrec.from }} — {{ cbrec.to }}:</span>
+      записів {{ cbrec.total }}, збігаються {{ cbrec.ok }}, перенесено {{ cbrec.added|length }}, бракує <b>{{ cbrec.missing|length }}</b>, скасовані в CleverBox <b>{{ cbrec.cancelled|length }}</b>, інший час <b>{{ cbrec.moved|length }}</b>
+      {% for title, rows in [('Бракує в CRM', cbrec.missing), ('У CleverBox скасовано, у CRM активний', cbrec.cancelled), ('Час відрізняється', cbrec.moved)] %}{% if rows %}
+      <div style="margin-top:6px"><b>{{ title }}</b><table class="small">{% for r in rows %}<tr><td>№{{ r.id }}</td><td>{{ r.at }}{% if r.crm_at %} <span class="muted">(у CRM {{ r.crm_at }})</span>{% endif %}</td><td>{{ r.name }}</td><td class="muted">{{ r.svc }}</td></tr>{% endfor %}</table></div>{% endif %}{% endfor %}
+      {% if cbrec.errors %}<div class="bad-t">Помилки: {{ cbrec.errors|join('; ') }}</div>{% endif %}</div>{% endif %}
+  </div>{% endif %}
 </div>
 {% endif %}
 {% if can(user,'migrate') %}

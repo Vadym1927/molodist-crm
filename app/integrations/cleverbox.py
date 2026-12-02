@@ -6,6 +6,7 @@
 """
 from __future__ import annotations
 
+import json
 import logging
 import re
 import threading
@@ -1226,4 +1227,81 @@ def import_visits(db: Session, wanted: dict[int, date], cb: "CleverBox | None" =
     finally:
         HISTORY.on = False
     rep["missing"] = sorted(set(todo) - set(rep["added"]))
+    return rep
+
+
+class _CachedCB:
+    """Вже завантажені дні /visits — щоб перенесення не питало CleverBox удруге."""
+    def __init__(self, days: dict):
+        self.days = days
+
+    def visits_on(self, day):
+        return self.days.get(day, [])
+
+
+def reconcile_visits(db: Session, d_from: date, d_to: date, apply: bool = False, cb: "CleverBox | None" = None,
+                     user_id: int | None = None) -> dict:
+    """Звірка записів CleverBox із записами CRM за період (лише читання з CleverBox).
+    missing — є в CleverBox, немає в CRM (apply=True — переносимо); cancelled — у CleverBox скасовано, а в CRM запис активний;
+    moved — час у CleverBox інший, ніж у CRM. Запис CRM, створений вручну на того ж пацієнта й час, вважається наявним."""
+    rep = {"from": d_from.isoformat(), "to": d_to.isoformat(), "total": 0, "ok": 0, "missing": [], "cancelled": [], "moved": [],
+           "errors": [], "added": []}
+    HISTORY.on = True
+    days: dict[date, list] = {}
+    try:
+        cb = cb or CleverBox()
+        day = d_from
+        while day <= d_to:
+            try:
+                days[day] = list(cb.visits_on(day))
+            except Exception as e:  # noqa: BLE001
+                rep["errors"].append(f"{day:%d.%m.%Y}: {e}"[:200])
+            day += timedelta(days=1)
+    finally:
+        HISTORY.on = False
+    by_cb = {p.cleverbox_id: p for p in db.scalars(select(Patient).where(Patient.cleverbox_id.is_not(None)))}
+    lo, hi = datetime.combine(d_from, datetime.min.time()), datetime.combine(d_to + timedelta(days=1), datetime.min.time())
+    appts = db.scalars(select(Appointment).where(Appointment.start >= lo - timedelta(days=120), Appointment.start < hi + timedelta(days=400))).all()
+    by_rid = {a.cb_record_id: a for a in appts if a.cb_record_id}
+    native = {(a.patient_id, a.start) for a in appts if a.status != "cancelled"}
+    todo: dict[int, date] = {}
+    for day, rows in sorted(days.items()):
+        for v in rows:
+            try:
+                rid = int(v.get("id") or 0)
+            except (TypeError, ValueError):
+                continue
+            start = parse_dt(v.get("date_start"))
+            if not rid or not start:
+                continue
+            cl = v.get("client") or {}
+            p = by_cb.get(int(v.get("client_id") or 0))
+            name = (p.full_name if p else (cl.get("name") or "")).strip() or f"клієнт #{v.get('client_id')}"
+            row = {"id": rid, "at": start.strftime("%d.%m.%Y %H:%M"), "name": name,
+                   "svc": ", ".join(str(s.get("name") or "") for s in visit_services(v))[:120]}
+            a = by_rid.get(rid)
+            if CANCEL_RE.search(v.get("_status") or ""):
+                if a and a.status in ("booked", "confirmed"):
+                    rep["cancelled"].append({**row, "appt": a.id})
+                continue
+            rep["total"] += 1
+            if a:
+                if a.status != "cancelled" and a.start != start:
+                    rep["moved"].append({**row, "appt": a.id, "crm_at": a.start.strftime("%d.%m.%Y %H:%M")})
+                else:
+                    rep["ok"] += 1
+            elif p and (p.id, start) in native:
+                rep["ok"] += 1
+            else:
+                rep["missing"].append(row)
+                todo[rid] = day
+    if apply and todo:
+        r2 = import_visits(db, todo, cb=_CachedCB(days), user_id=user_id)
+        rep["added"] = r2["added"]
+        rep["errors"] += r2["errors"]
+        done = set(r2["added"])
+        rep["missing"] = [m for m in rep["missing"] if m["id"] not in done]
+    rep["checked_at"] = datetime.now().strftime("%d.%m.%Y %H:%M")
+    _state(db, "cb_reconcile_last", json.dumps(rep, ensure_ascii=False)[:60000])
+    db.commit()
     return rep

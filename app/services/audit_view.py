@@ -44,7 +44,7 @@ WORDS = {
     "appeal.edit": "Відредаговано звернення", "appeal.ignore": "Контакт виключено зі звернень", "appeal.merge": "Обʼєднано звернення",
     "appeal.patient": "Звернення привʼязано до пацієнта", "appeal.repeat": "Повторне звернення", "appeal.status": "Змінено статус звернення",
     "appeal.supplier": "Звернення привʼязано до постачальника",
-    "appointment.adopt_cb": "Запис з CleverBox перенесено в CRM", "appointment.cb_import": "Перенесено записи з CleverBox",
+    "appointment.adopt_cb": "Запис з CleverBox перенесено в CRM", "appointment.cb_reconcile": "Звірено записи з CleverBox", "appointment.cb_import": "Перенесено записи з CleverBox",
     "appointment.save": "Створено / змінено запис", "appointment.status": "Змінено статус запису",
     "appointments.moved_fix": "Виправлено перенесені записи", "backup.create": "Зроблено резервну копію", "backup.download": "Завантажено резервну копію",
     "booking.create": "Пацієнт записався онлайн", "bot.file": "Бот: надіслано файл", "bot.link": "Пацієнт привʼязав бота",

@@ -52,7 +52,7 @@
   {% else %}<tr><td colspan="5" class="muted">Задач немає 👌</td></tr>{% endfor %}
   </tbody></table></div>
 <div class="card"><h2>Нова задача</h2>
-  <form method="post" action="/tasks" class="grid" style="gap:8px">
+  <form method="post" action="/tasks" class="grid" style="gap:8px;grid-template-columns:minmax(0,1fr)">
     <input name="title" placeholder="Що зробити" required>
     <textarea name="description" rows="2" placeholder="Деталі (необовʼязково)"></textarea>
     <select name="patient_id"><option value="">— пацієнт (необовʼязково) —</option>{% for p in patients %}<option value="{{ p.id }}">{{ p.full_name }}{{ (' · ' ~ p.phone) if p.phone }}</option>{% endfor %}</select>

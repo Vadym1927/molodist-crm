@@ -2114,6 +2114,8 @@ def _appt_ctx(db: Session) -> dict:
 @app.get("/appointments/new", response_class=HTMLResponse)
 def appointment_new(request: Request, doc: int = 0, start: str = "", patient: int = 0, appeal: int = 0,
                     user: User = Depends(require("book")), db: Session = Depends(db_dep)):
+    if request.headers.get("sec-fetch-dest") == "document":      # відкрили адресу напряму (оновлення сторінки / закладка) — форма живе в календарі
+        return RedirectResponse("/calendar?newappt=1" + (f"&patient={patient}" if patient else "") + (f"&appeal={appeal}" if appeal else ""), 303)
     try:
         st_ = datetime.fromisoformat(start) if start else None
     except ValueError:
@@ -2170,6 +2172,8 @@ def appointment_card(request: Request, aid: int, edit: int = 0, user: User = Dep
     from .models import Appointment
     a = db.get(Appointment, aid) or (_ for _ in ()).throw(HTTPException(404))
     _patient_or_403(db, user, a.patient_id)
+    if request.headers.get("sec-fetch-dest") == "document":      # пряме відкриття — показуємо день запису в календарі
+        return RedirectResponse(f"/calendar?view=day&start={a.start.date().isoformat()}", 303)
     return templates.TemplateResponse(request, "_appt_form.html", {"request": request, "user": user, "a": a, "doc": a.doctor_id,
                                       "st": a.start, "pt": a.patient, "appeal": None, "view_only": not edit, **_appt_ctx(db),
                                       "doctor": db.get(Doctor, a.doctor_id) if a.doctor_id else None})
@@ -4136,7 +4140,11 @@ def data_page(request: Request, user: User = Depends(require("export_reports")),
     job = state.get("scheduler").get_job("cleverbox_sync") if state.get("scheduler") else None
     from .services import backups as bk
     from .services import dropbox_backup as _dbx
-    return render(request, "data.html", dbx=_dbx.status(db) if can(user, "backup") else None, jobs=jobs.recent(), cb=bool(settings.cleverbox_token),
+    try:
+        _cbrec = json.loads((db.get(SyncState, "cb_reconcile_last") or SyncState(value="")).value or "null")
+    except ValueError:
+        _cbrec = None
+    return render(request, "data.html", cbrec=_cbrec, dbx=_dbx.status(db) if can(user, "backup") else None, jobs=jobs.recent(), cb=bool(settings.cleverbox_token),
                   backups=bk.list_backups() if can(user, "backup") else [], settings=settings,
                   last_migration=last.value if last else None, reports=LAST_IMPORT.pop(user.id, None),
                   cb_last_success=cb_success.value if cb_success else None,
@@ -4650,6 +4658,23 @@ def calendar_cb_import(lines: str = Form(""), user: User = Depends(require("book
     msg = f"Перенесено {len(rep['added'])}, уже були {len(rep['exists'])}" + (f", не знайдено: {', '.join(map(str, rep['missing']))}" if rep["missing"] else "") + \
         (f" · помилки: {'; '.join(rep['errors'])[:300]}" if rep["errors"] else "")
     return RedirectResponse("/data?msg=" + quote(msg) + "#mode", 303)
+
+
+@app.post("/calendar/cb-reconcile")
+def calendar_cb_reconcile(days: int = Form(14), start: str = Form(""), apply: str = Form(""),
+                          user: User = Depends(require("book")), db: Session = Depends(db_dep)):
+    """Звірка записів CleverBox ↔ CRM на N днів уперед; apply — одразу перенести ті, яких бракує. CleverBox лише читається."""
+    from .integrations import cleverbox as _cbx
+    d0 = _day(start) or date.today()
+    n = max(1, min(int(days or 14), 31))
+    try:
+        rep = _cbx.reconcile_visits(db, d0, d0 + timedelta(days=n - 1), apply=bool(apply), user_id=user.id)
+    except Exception as e:      # noqa: BLE001
+        return RedirectResponse(_with_err("/data#cbrec", f"CleverBox не відповів: {str(e)[:160]}"), 303)
+    audit(db, "appointment.cb_reconcile", user=user, added=rep["added"], missing=[m["id"] for m in rep["missing"]], n=rep["total"])
+    msg = f"Звірено {rep['total']} записів CleverBox: збігаються {rep['ok']}, перенесено {len(rep['added'])}, бракує {len(rep['missing'])}, " \
+          f"скасовані в CleverBox {len(rep['cancelled'])}, інший час {len(rep['moved'])}"
+    return RedirectResponse(_with_msg("/data#cbrec", msg), 303)
 
 
 @app.get("/calendar/day-stats", response_class=HTMLResponse)
