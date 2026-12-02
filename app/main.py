@@ -11261,7 +11261,8 @@ async def telephony_call_evaluate(cid: int, user: User = Depends(require("appeal
 def settings_checkbox(request: Request, user: User = Depends(require("finance")), db: Session = Depends(db_dep)):
     from .services import fiscal as _fis, sales as sl
     from .models import Sale
-    last = db.scalars(select(Sale).where(Sale.fiscal.is_not(None)).order_by(Sale.id.desc()).limit(10)).all()
+    last = [x for x in db.scalars(select(Sale).where(Sale.fiscal.is_not(None)).order_by(Sale.id.desc()).limit(80))
+            if isinstance(x.fiscal, dict) and (x.fiscal.get("fiscal_code") or x.fiscal.get("error"))][:10]   # JSON null / службові позначки — не чеки
     from .services import cashboxes as _cbx, clinic as _cl
     boxes = [{"name": x["name"], "cash": x.get("type") == "cash"} for x in _cbx.items(db)
              if x.get("active") and not x.get("deleted") and x.get("type") in ("cash", "card", "other")]

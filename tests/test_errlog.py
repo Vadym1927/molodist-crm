@@ -29,3 +29,21 @@ def test_unhandled_error_is_logged_and_friendly(monkeypatch):
     assert len(sent) == 1 and "Збій у CRM" in sent[0] and "тестовий" not in sent[0]
     with SessionLocal() as db:
         assert len(errlog.recent(db)) == 2
+
+
+def test_checkbox_settings_with_null_fiscal():
+    from app.models import Sale
+    from sqlalchemy import null
+    from sqlalchemy.dialects import sqlite  # noqa: F401
+    with SessionLocal() as db:
+        db.add(Sale(total=100, fiscal={"topup_done": True}))
+        db.add(Sale(total=200, fiscal={"fiscal_code": "ТЕСТ-1", "rro_name": "Каса"}))
+        s3 = Sale(total=1, fiscal={"x": 1})
+        db.add(s3); db.commit()
+        db.execute(__import__("sqlalchemy").text(f"update sales set fiscal='null' where id={s3.id}"))
+        db.commit()
+    settings.admin_password = "owner-pass-1"
+    with TestClient(app) as c:
+        c.post("/login", data={"login": settings.owner_login, "password": "owner-pass-1"})
+        r = c.get("/settings/checkbox")
+        assert r.status_code == 200 and "ТЕСТ-1" in r.text
