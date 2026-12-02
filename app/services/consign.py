@@ -435,3 +435,42 @@ def sell_lot(db: Session, lot: ConsignLot, qty: float, day: date, note: str, use
     db.add(rep)
     db.commit()
     return rep
+
+
+def doc_lots(db: Session, doc) -> list[ConsignLot]:
+    return db.scalars(select(ConsignLot).where(ConsignLot.source == "doc", ConsignLot.note == f"doc:{doc.id}")).all()
+
+
+def mark_doc(db: Session, doc, on: bool) -> str:
+    """Поставка CRM → під реалізацію: рядки стають ConsignLot (ціна закупівлі = ціна банки), накладна зникає з оплат.
+    Зняти позначку можна, доки з цих рядків нічого не включено у зафіксований звіт."""
+    from ..models import Supplier as _Sup
+    sup = (doc.supplier or "").strip()
+    if on:
+        if doc.kind != "supply" or not sup:
+            raise ValueError("Лише поставка з постачальником")
+        if doc.status != "posted":
+            raise ValueError("Спершу проведіть поставку")
+        x = db.scalars(select(_Sup).where(func.lower(_Sup.name) == sup.lower())).first()
+        if x and not x.consignment:
+            x.consignment = True
+        sup = x.name if x else sup
+        if not doc_lots(db, doc):
+            for ln in doc.lines:
+                p = db.get(Product, ln.product_id)
+                db.add(ConsignLot(supplier=sup, invoice=(doc.ext_no or doc.number)[:40], inv_date=doc.doc_date, product_id=ln.product_id,
+                                  name=(p.name if p else "?")[:300], sku=p.sku if p else None, qty=float(ln.qty or 0),
+                                  cost=round(float(ln.unit_cost or 0), 2), sold=0.0, source="doc", note=f"doc:{doc.id}"))
+        if not start_of(db, sup):
+            set_start(db, sup, doc.doc_date, commit=False)
+        doc.consign = True
+        db.commit()
+        return sup
+    ls = doc_lots(db, doc)
+    if any((l.sold or 0) > 1e-9 for l in ls):
+        raise ValueError("Частину вже включено у звіт реалізації — зняти позначку не можна")
+    for l in ls:
+        db.delete(l)
+    doc.consign = None
+    db.commit()
+    return sup

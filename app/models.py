@@ -1012,6 +1012,7 @@ class StockDoc(Base):
     posted_at: Mapped[datetime | None] = mapped_column(DateTime)
     paid_by: Mapped[str | None] = mapped_column(String(100))        # яким ФОП оплачено
     pay_group: Mapped[str | None] = mapped_column(String(60), index=True)   # одна накладна → кілька складів
+    consign: Mapped[bool | None] = mapped_column(Boolean)            # поставка під реалізацію: не до оплати, рядки → ConsignLot
     archived_at: Mapped[datetime | None] = mapped_column(DateTime, index=True)   # видалено в архів (за паролем)
     archived_by: Mapped[int | None] = mapped_column(Integer)
     archived_from: Mapped[str | None] = mapped_column(String(20))   # статус до видалення

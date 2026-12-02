@@ -7374,6 +7374,19 @@ def stock_file_delete(fid: int, del_password: str = Form(""), user: User = Depen
     return RedirectResponse(f"/stock/docs/{did}#files", 303)
 
 
+@app.post("/stock/docs/{did:int}/consign")
+def stock_doc_consign(did: int, on: str = Form(""), user: User = Depends(require("finance")), db: Session = Depends(db_dep)):
+    """Поставка під реалізацію: рядки → поставки реалізації постачальника, накладна не йде в оплати."""
+    from .services import consign as cs
+    doc = db.get(StockDoc, did) or (_ for _ in ()).throw(HTTPException(404))
+    try:
+        sup = cs.mark_doc(db, doc, bool(on))
+    except ValueError as e:
+        return RedirectResponse(_with_msg(f"/stock/docs/{did}", str(e), err=True), 303)
+    audit(db, "stock.consign", "stock_doc", did, user=user, on=bool(on))
+    return RedirectResponse(_with_msg(f"/stock/docs/{did}", f"Під реалізацію ({sup})" if on else "Звичайна закупівля"), 303)
+
+
 @app.post("/stock/docs/{did:int}/pay")
 def stock_doc_pay(did: int, action: str = Form("paid"), fop: str = Form(""), amount: str = Form(""), category: str = Form(""),
                   user: User = Depends(require("stock")), db: Session = Depends(db_dep)):
@@ -7739,10 +7752,22 @@ async def stock_doc_save(did: int, request: Request, user: User = Depends(requir
             audit(db, "stock.receive", "stock_doc", sup.id, user=user, order=doc.number)
             return RedirectResponse(f"/stock/docs/{sup.id}?msg=Перевірте+кількості+й+ціни+та+проведіть+поставку", 303)
         if action == "reopen":
+            if doc.consign:
+                from .services import consign as _cs
+                try:
+                    _cs.mark_doc(db, doc, False)
+                except ValueError as e:
+                    return RedirectResponse(_with_msg(f"/stock/docs/{did}", str(e), err=True), 303)
             st.reopen(db, doc)
             audit(db, "stock.reopen", "stock_doc", doc.id, user=user, kind=doc.kind)
             return RedirectResponse(f"/stock/docs/{did}?msg=Документ+знову+чернетка+—+виправте+й+проведіть", 303)
         if action == "cancel":
+            if doc.consign:
+                from .services import consign as _cs
+                try:
+                    _cs.mark_doc(db, doc, False)
+                except ValueError as e:
+                    return RedirectResponse(_with_msg(f"/stock/docs/{did}", str(e), err=True), 303)
             st.cancel(db, doc)
             audit(db, "stock.cancel", "stock_doc", doc.id, user=user, kind=doc.kind)
             return RedirectResponse(f"/stock/docs/{did}?msg=Скасовано", 303)

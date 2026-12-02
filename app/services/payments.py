@@ -104,6 +104,7 @@ def group_key(doc: StockDoc) -> str:
 def groups(db: Session, supplier: str | None = None, only_open: bool = False) -> list[Group]:
     q = select(StockDoc).where(StockDoc.kind == "supply", StockDoc.status != "cancelled")
     docs = db.scalars(q.order_by(StockDoc.doc_date.desc(), StockDoc.id.desc())).all()
+    docs = [d for d in docs if not d.consign]   # під реалізацію — платимо за звітами реалізації, не за накладною
     if supplier:                       # у Python: SQLite lower() не знає кирилиці
         docs = [d for d in docs if (d.supplier or "").lower() == supplier.lower()]
     paid = paid_map(db, [d.id for d in docs])

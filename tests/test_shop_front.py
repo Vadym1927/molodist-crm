@@ -1448,3 +1448,23 @@ def test_supply_duplicate_guard():
             st.post(db, b)
         st.post(db, b, force=True)
         assert b.status == "posted"
+
+
+def test_supply_consign_mark():
+    import datetime as _dt
+    from app.models import StockDoc, StockDocLine, ConsignLot
+    from app.services import stock as st, consign as cs, payments as pay
+    with SessionLocal() as db:
+        p = Product(name="Consign Lotion", name_norm="consign lotion", price=1750); db.add(p); db.commit()
+        mk = lambda q, c: StockDoc(kind="supply", status="draft", number=f"CS-{p.id}-{q}", supplier="RegCons", ext_no="77001", wh_to="vitrina",
+                                   doc_date=_dt.date.today(), created_at=_dt.datetime.now(), lines=[StockDocLine(product_id=p.id, qty=q, unit_cost=c)])
+        a, b = mk(2, 1000), mk(9, 1000)
+        db.add_all([a, b]); db.commit()
+        st.post(db, a); st.post(db, b, force=True); db.commit()
+        g = pay.find_group(db, pay.group_key(a)); assert g.total == 11000
+        cs.mark_doc(db, b, True)
+        assert pay.find_group(db, pay.group_key(a)).total == 2000
+        ls = db.scalars(__import__("sqlalchemy").select(ConsignLot).where(ConsignLot.note == f"doc:{b.id}")).all()
+        assert len(ls) == 1 and ls[0].qty == 9 and ls[0].cost == 1000
+        cs.mark_doc(db, b, False)
+        assert not cs.doc_lots(db, b) and pay.find_group(db, pay.group_key(a)).total == 11000

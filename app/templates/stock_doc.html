@@ -131,6 +131,13 @@
     const r = await fetch('/stock/docs/{{ d.id }}/files', {method: 'POST', body: fd}); location.reload(); });</script>
 </div>
 
+{% if d.kind == 'supply' and d.status == 'posted' and d.supplier %}
+<div class="card" style="margin:0 0 12px"><form method="post" action="/stock/docs/{{ d.id }}/consign" class="row between" style="gap:8px;flex-wrap:wrap">
+  {% if d.consign %}<span>🤝 <b>Під реалізацію</b> — платимо за звітами реалізації, не за накладною · <a href="/stock/consign?s={{ d.supplier|urlencode }}">реалізація {{ d.supplier }}</a></span>
+  <button class="btn ghost small">Зробити звичайною закупівлею</button>
+  {% else %}<span class="muted">Звичайна закупівля</span><input type="hidden" name="on" value="1"><button class="btn ghost small">🤝 Під реалізацію</button>{% endif %}
+</form></div>
+{% endif %}
 {% if grp %}
 <div class="card" id="pay" style="margin:0"><div class="row between"><h2 style="margin:0">Оплата</h2>
   <span class="pill {{ {'paid':'ok','partial':'warn','unpaid':'bad','none':'draft'}[grp.state] }}">{{ PAY[grp.state] }}</span></div>
