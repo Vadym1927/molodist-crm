@@ -1468,3 +1468,16 @@ def test_supply_consign_mark():
         assert len(ls) == 1 and ls[0].qty == 9 and ls[0].cost == 1000
         cs.mark_doc(db, b, False)
         assert not cs.doc_lots(db, b) and pay.find_group(db, pay.group_key(a)).total == 11000
+
+
+def test_shipped_unsold_reserves():
+    import datetime as _dt
+    from app.models import SiteOrder
+    from app.services import shop_front as sf
+    with SessionLocal() as db:
+        o = SiteOrder(source="crm", ext_id="t-ship-1", number="T-SHIP", created_at=_dt.datetime.now(), status="Опрацьовується",
+                      items=[{"product_id": 987654, "qty": 2}], raw={"ttn": "20450000000000"})
+        db.add(o); db.commit()
+        assert sf.shipped_unsold(db)[987654] == 2
+        o.raw = {"ttn": "20450000000000", "sale_id": 5}; db.commit()
+        assert 987654 not in sf.shipped_unsold(db)

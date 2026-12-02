@@ -330,6 +330,22 @@ def _price(p: Product) -> float:
     return float(p.price_manual or p.price or si.get("price") or 0)
 
 
+def shipped_unsold(db: Session) -> dict[int, float]:
+    """Товар у дорозі: замовлення з ТТН або «Відправлено», продаж ще не проведено (накладений платіж — до отримання)."""
+    out: dict[int, float] = defaultdict(float)
+    since = datetime.now() - timedelta(days=45)
+    for o in db.scalars(select(SiteOrder).where(SiteOrder.created_at >= since)):
+        raw = o.raw or {}
+        if raw.get("sale_id") or o.status in ("Скасовано", "Повернення", "Фейкове", "Закрито"):
+            continue
+        if not (raw.get("ttn") or o.status == "Відправлено"):
+            continue
+        for it in o.items or []:
+            if it.get("product_id"):
+                out[int(it["product_id"])] += float(it.get("qty") or 0)
+    return out
+
+
 def catalog(db: Session, fresh: bool = False) -> dict:
     """Товари магазину (кеш 60 с): {items: [...], by_slug, brands, cats, pages}."""
     if not fresh and _cache["cat"] and time.time() - _cache["cat_at"] < 60:
@@ -363,6 +379,8 @@ def catalog(db: Session, fresh: bool = False) -> dict:
             for (pid_, wh_), q_ in balances(db).items():
                 if wh_ in SHOP_WHS:
                     onhand[pid_] += q_
+            for pid_, q_ in shipped_unsold(db).items():   # відправлено (ТТН), а продаж ще не проведено → вже не в наявності
+                onhand[pid_] -= q_
     except Exception:  # noqa: BLE001
         onhand = None
     moved: dict[str, str] = {}
