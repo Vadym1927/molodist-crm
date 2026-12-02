@@ -85,6 +85,9 @@ def job(db: Session, c: dict, http: httpx.Client | None = None) -> dict:
             o.raw = raw
             sf.set_status(db, o, "Отримано")
             sf.log(o, "Отримано (за даними Нової пошти)")
+            if raw.get("cod") and not o.paid:                 # накладений платіж: покупець оплатив на пошті
+                o.paid = True
+                sf.log(o, f"Оплачено при отриманні (накладений платіж {float(raw['cod'].get('amount') or 0):,.0f} ₴)".replace(",", " "))
             rep["received"] += 1
         elif st["code"] in REFUSED and not raw.get("np_refused"):
             raw["np_refused"] = now.isoformat(timespec="minutes")

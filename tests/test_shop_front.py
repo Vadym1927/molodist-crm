@@ -1401,3 +1401,32 @@ def test_competitors_parse_and_crawl(monkeypatch):
         assert r["products"] == 1 and r["hits"] == 1 and r["pages"] == 5
         rep = cp.report(db)
         assert rep["rows"] and rep["rows"][0]["it"].hit and rep["rows"][0]["it"].brand == "Regenera"
+
+
+def test_order_switch_to_cod_and_np_receipt_marks_paid():
+    from app.services import np_track
+    settings.admin_password = "owner-pass-cod"
+    with TestClient(app) as c:
+        c.post("/login", data={"login": settings.owner_login, "password": "owner-pass-cod"})
+        with SessionLocal() as db:
+            o = SiteOrder(source="crm", ext_id="COD1", number="COD1", status="Очікує оплати", total=7280, phone="380665520000",
+                          payment="Онлайн карткою (monobank)", created_at=__import__("datetime").datetime.now(), items=[])
+            db.add(o); db.commit(); oid = o.id
+        assert "Перевести на накладений платіж" in c.get(f"/shop-orders/{oid}").text
+        r = c.post(f"/shop-orders/{oid}/cod", data={"amount": "7280"}, follow_redirects=False)
+        assert r.status_code == 303
+        with SessionLocal() as db:
+            o = db.get(SiteOrder, oid)
+            assert o.raw["cod"]["amount"] == 7280 and "Накладений" in o.payment and o.status == "Опрацьовується"
+            o.status = "Відправлено"; o.raw = {**o.raw, "ttn": "20450000000000"}; db.commit()
+        monkey = lambda c_, t, http=None: {"20450000000000": {"code": 9, "text": "Отримано", "wh": ""}}
+        orig = np_track._codes
+        np_track._codes = monkey
+        try:
+            with SessionLocal() as db:
+                np_track.job(db, {"np_key": "x"})
+                db.commit()
+                o = db.get(SiteOrder, oid)
+                assert o.paid and o.status == "Отримано"
+        finally:
+            np_track._codes = orig

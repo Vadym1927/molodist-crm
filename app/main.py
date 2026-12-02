@@ -12056,7 +12056,7 @@ def shop_order_page(request: Request, oid: int, user: User = Depends(require("sa
     _path = _ss.order_path(db, o, _nm) if o.source == "crm" else None
     from .services import sales as _sl
     _meth = _sl.methods(db) if o.source == "crm" and o.paid and not (o.raw or {}).get("sale_id") else []
-    _def = next((m_ for m_ in _meth if "частин" in m_.lower()), "") if "Частинами" in (o.payment or "") else (next((m_ for m_ in _meth if m_.startswith(_sl.PAYLINK)), "") if "Онлайн" in (o.payment or "") else "")
+    _def = next((m_ for m_ in _meth if "наклад" in m_.lower()), "") if "Накладений" in (o.payment or "") else next((m_ for m_ in _meth if "частин" in m_.lower()), "") if "Частинами" in (o.payment or "") else (next((m_ for m_ in _meth if m_.startswith(_sl.PAYLINK)), "") if "Онлайн" in (o.payment or "") else "")
     return render(request, "shop_order.html", nav="shop", review_url=_rvu, o=o, path=_path, sale_methods=_meth, sale_def=_def, utm=(o.raw or {}).get("utm") or {}, pat=db.get(Patient, o.patient_id) if o.patient_id else None, v=sf.order_view(db, o),
                   STATUSES=sf.STATUSES, staff=[u_ for u_ in db.scalars(select(User).where(User.active.is_(True)).order_by(User.name)) if can(u_, "sales")])
 
@@ -12254,6 +12254,30 @@ async def settings_shop_cats_save(request: Request, user: User = Depends(require
         return RedirectResponse(_with_msg("/settings/shop/cats", str(e), True), 303)
     audit(db, "shop.cat", user=user, path=str(f.get("path"))[:100])
     return RedirectResponse(_with_msg("/settings/shop/cats", "Збережено"), 303)
+
+
+@app.post("/shop-orders/{oid:int}/cod")
+def shop_order_cod(oid: int, amount: str = Form(""), user: User = Depends(require("sales")), db: Session = Depends(db_dep)):
+    """Перевести неоплачене замовлення на накладений платіж Новою поштою (оплата при отриманні)."""
+    from .models import SiteOrder
+    from .services import shop_front as sf
+    o = db.get(SiteOrder, oid) or (_ for _ in ()).throw(HTTPException(404))
+    if o.source != "crm" or o.paid:
+        return RedirectResponse(_with_msg(f"/shop-orders/{oid}", "Замовлення вже оплачене", True), 303)
+    try:
+        amt = round(float(str(amount or o.total or 0).replace(" ", "").replace(",", ".")), 2)
+    except ValueError:
+        amt = 0
+    if amt <= 0:
+        return RedirectResponse(_with_msg(f"/shop-orders/{oid}", "Вкажіть суму накладеного платежу", True), 303)
+    o.payment = sf.COD_LABEL
+    o.raw = {**(o.raw or {}), "cod": {"amount": amt, "at": datetime.now().isoformat(timespec="minutes"), "by": user.name or user.login}}
+    if o.status in ("Нове", "Очікує оплати"):
+        o.status = "Опрацьовується"
+    sf.log(o, f"Оплата: накладений платіж Новою поштою на {amt:,.0f} ₴".replace(",", " "), user.name or user.login)
+    db.commit()
+    audit(db, "shop.order_cod", "site_order", oid, user=user, amount=amt)
+    return RedirectResponse(_with_msg(f"/shop-orders/{oid}", f"Накладений платіж {amt:,.0f} ₴ — вкажіть цю суму в ТТН («Контроль оплати»), потім впишіть номер ТТН і статус «Відправлено»".replace(",", " ")), 303)
 
 
 @app.post("/shop-orders/{oid:int}/paylink")

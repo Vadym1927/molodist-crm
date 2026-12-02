@@ -29,7 +29,14 @@
     {% if v.ttn %}<div class="small">ТТН Нової пошти: <b>{{ v.ttn }}</b></div>{% endif %}{% if v.sale_id %}<div class="small"><a href="/sales/{{ v.sale_id }}">Чек продажу в CRM №{{ v.sale_id }}</a></div>{% endif %}
     {% if o.source == 'crm' and not o.paid and 'Частинами' in (o.payment or '') and not ((o.raw or {}).get('parts') or {}).get('order_id') %}
     <form method="post" action="/shop-orders/{{ o.id }}/parts" style="margin:6px 0"><button class="btn sm">Надіслати заявку «Покупка Частинами» повторно</button> <span class="small muted">покупцю прийде push у monobank</span></form>{% endif %}
-    {% if o.source == 'crm' and not o.paid %}<div class="so-pay">
+    {% if o.source == 'crm' and not o.paid %}{% set cod = (o.raw or {}).get('cod') %}
+    {% if cod %}<div class="so-pay"><b class="small">Накладений платіж Новою поштою: {{ cod.amount|uah }}</b>
+      <span class="small muted">У ТТН (кабінет або застосунок НП) увімкніть «Контроль оплати» / «Накладений платіж» на цю суму. Коли Нова пошта покаже «Отримано», замовлення само стане оплаченим — тоді «Провести продаж».</span></div>
+    {% else %}<form method="post" action="/shop-orders/{{ o.id }}/cod" class="so-pay"><b class="small">Відправити накладеним платежем (оплата при отриманні)</b>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input name="amount" value="{{ '%.0f'|format(o.total or 0) }}" inputmode="decimal" style="width:120px;margin:0"> ₴
+        <button class="btn sm" onclick="return confirm('Перевести замовлення на накладений платіж Новою поштою?')">Перевести на накладений платіж</button></div>
+      <span class="small muted">сума, яку покупець сплатить на пошті (комісію НП за переказ зазвичай платить покупець)</span></form>{% endif %}{% endif %}
+    {% if o.source == 'crm' and not o.paid and not (o.raw or {}).get('cod') %}<div class="so-pay">
       {% if (o.raw or {}).get('pay_url') %}<div class="small">Посилання на оплату: <input readonly value="{{ o.raw.pay_url }}" onclick="this.select()" style="width:100%;margin:4px 0"></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm ghost" onclick="navigator.clipboard.writeText('{{ o.raw.pay_url }}');this.textContent='Скопійовано ✓'">Копіювати</button>
           <form method="post" action="/shop-orders/{{ o.id }}/paylink"><input type="hidden" name="action" value="send"><button class="btn sm">Надіслати покупцю</button></form>

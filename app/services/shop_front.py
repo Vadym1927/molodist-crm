@@ -1381,6 +1381,9 @@ def bf_mediceuticals_20261120(db: Session) -> dict:
     return out
 
 
+COD_LABEL = "Накладений платіж (Нова пошта)"
+
+
 def order_paylink(db: Session, o: SiteOrder, base_url: str, user_id: int | None = None) -> str:
     """Посилання monobank на оплату замовлення (створене вручну або коли покупець не оплатив одразу)."""
     from . import paylinks as pl
