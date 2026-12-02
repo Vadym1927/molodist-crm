@@ -189,6 +189,13 @@ WORDS = {
     "visit.material_reset": "Скинуто матеріали візиту", "visit.materials_close": "Закрито матеріали візиту", "visit.materials_unlock": "Відкрито матеріали візиту",
     "visits.stale_booked_fix": "Виправлено старі незакриті записи", "warehouses.delete": "Видалено склад", "warehouses.save": "Збережено склад",
     "webhook.": "Вебхук", "webhook.create": "Створено вебхук", "work_mode": "Змінено режим роботи CRM",
+    "paycal.pay": "Платіж календаря оплачено", "paycal.skip": "Платіж календаря пропущено", "paycal.approve": "Платіж календаря погоджено",
+    "paycal.reopen": "Платіж календаря повернуто в план", "paycal.delete": "Платіж календаря видалено", "paycal.edit": "Платіж календаря змінено",
+    "paycal.plan_delete": "Видалено регулярний платіж", "paycal.plan_pause": "Регулярний платіж призупинено", "paycal.plan_resume": "Регулярний платіж відновлено",
+    "fiscal.open": "Відкрито зміну РРО", "fiscal.close": "Закрито зміну РРО (Z-звіт)", "fiscal.x": "X-звіт РРО", "fiscal.in": "Службове внесення в РРО",
+    "fiscal.out": "Службове винесення з РРО", "stock.paycal.pay": "Оплату поставки позначено в календарі", "stock.paycal.skip": "Оплату поставки пропущено",
+    "patient.group_add": "Пацієнта додано до групи", "patient.group_remove": "Пацієнта прибрано з групи", "patient.group_del": "Пацієнта прибрано з групи",
+    "data.errors_clear": "Очищено журнал збоїв",
 }
 
 VERBS = {"create": "створено", "save": "збережено", "update": "оновлено", "edit": "змінено", "delete": "видалено", "add": "додано",

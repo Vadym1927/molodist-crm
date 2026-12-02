@@ -4663,19 +4663,20 @@ def calendar_cb_import(lines: str = Form(""), user: User = Depends(require("book
 
 
 @app.post("/calendar/cb-reconcile")
-def calendar_cb_reconcile(days: int = Form(14), start: str = Form(""), apply: str = Form(""),
+def calendar_cb_reconcile(days: int = Form(14), start: str = Form(""), apply: str = Form(""), prune: str = Form(""),
                           user: User = Depends(require("book")), db: Session = Depends(db_dep)):
     """Звірка записів CleverBox ↔ CRM на N днів уперед; apply — одразу перенести ті, яких бракує. CleverBox лише читається."""
     from .integrations import cleverbox as _cbx
     d0 = _day(start) or date.today()
     n = max(1, min(int(days or 14), 31))
     try:
-        rep = _cbx.reconcile_visits(db, d0, d0 + timedelta(days=n - 1), apply=bool(apply), user_id=user.id)
+        rep = _cbx.reconcile_visits(db, d0, d0 + timedelta(days=n - 1), apply=bool(apply), user_id=user.id, prune=bool(prune))
     except Exception as e:      # noqa: BLE001
         return RedirectResponse(_with_err("/data#cbrec", f"CleverBox не відповів: {str(e)[:160]}"), 303)
     audit(db, "appointment.cb_reconcile", user=user, added=rep["added"], missing=[m["id"] for m in rep["missing"]], n=rep["total"])
     msg = f"Звірено {rep['total']} записів CleverBox: збігаються {rep['ok']}, перенесено {len(rep['added'])}, бракує {len(rep['missing'])}, " \
-          f"скасовані в CleverBox {len(rep['cancelled'])}, інший час {len(rep['moved'])}, у CleverBox уже немає {len(rep['gone'])}"
+          f"скасовані в CleverBox {len(rep['cancelled'])}, інший час {len(rep['moved'])}, у CleverBox уже немає {len(rep['gone'])}, той самий день інший час {len(rep['sameday'])}, " \
+          f"застарілі рядки календаря {len(rep['stale'])}" + (f", прибрано {rep['pruned']}" if rep["pruned"] else "")
     return RedirectResponse(_with_msg("/data#cbrec", msg), 303)
 
 

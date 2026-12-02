@@ -58,4 +58,25 @@ def test_reconcile():
         assert [m["id"] for m in r["moved"]] == [990301]
         a.cb_record_id = 990399; db.commit()
         r = cbx.reconcile_visits(db, date(2026, 12, 4), date(2026, 12, 4), cb=CB())
-        assert [m["id"] for m in r["gone"]] == [990399] and [m["id"] for m in r["missing"]] == [990301]
+        assert [m["id"] for m in r["gone"]] == [990399] and [m["id"] for m in r["sameday"]] == [990301]
+
+
+def test_reconcile_sameday_and_stale():
+    from datetime import datetime
+    from app.models import Visit
+    class CB:
+        def visits_on(self, day):
+            return [{"id": 990401, "client_id": 7770010, "client": {"name": "Той Самий День"}, "date_start": "2026-12-04 16:00:00", "status": 1,
+                     "services": [{"id": 1, "name": "Пілінг"}]}] if day == date(2026, 12, 4) else []
+    with SessionLocal() as db:
+        p = Patient(full_name="Той Самий День", cleverbox_id=7770010)
+        p2 = Patient(full_name="Застарілий Рядок", cleverbox_id=7770011)
+        db.add_all([p, p2]); db.flush()
+        db.add(Appointment(patient_id=p.id, start=datetime(2026, 12, 4, 10), end=datetime(2026, 12, 4, 11), status="booked"))
+        db.add(Visit(source="cb_visit", external_id="990402-1", patient_id=p2.id, service_name="Лазер", starts_at=datetime(2026, 12, 4, 15),
+                     status="booked"))
+        db.commit()
+        r = cbx.reconcile_visits(db, date(2026, 12, 4), date(2026, 12, 4), apply=True, cb=CB())
+        assert [x["id"] for x in r["sameday"]] == [990401] and not r["added"] and [x["id"] for x in r["stale"]] == [990402]
+        r = cbx.reconcile_visits(db, date(2026, 12, 4), date(2026, 12, 4), cb=CB(), prune=True)
+        assert r["pruned"] == 1 and db.query(Visit).filter(Visit.external_id == "990402-1").count() == 0

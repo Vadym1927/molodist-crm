@@ -1245,12 +1245,12 @@ class _CachedCB:
 
 
 def reconcile_visits(db: Session, d_from: date, d_to: date, apply: bool = False, cb: "CleverBox | None" = None,
-                     user_id: int | None = None) -> dict:
+                     user_id: int | None = None, prune: bool = False) -> dict:
     """Звірка записів CleverBox із записами CRM за період (лише читання з CleverBox).
     missing — є в CleverBox, немає в CRM (apply=True — переносимо); cancelled — у CleverBox скасовано, а в CRM запис активний;
     moved — час у CleverBox інший, ніж у CRM. Запис CRM, створений вручну на того ж пацієнта й час, вважається наявним."""
     rep = {"from": d_from.isoformat(), "to": d_to.isoformat(), "total": 0, "ok": 0, "missing": [], "cancelled": [], "moved": [],
-           "gone": [], "offday": [], "errors": [], "added": [], "fields": "", "flags": {}}
+           "gone": [], "offday": [], "sameday": [], "stale": [], "pruned": 0, "errors": [], "added": [], "fields": "", "flags": {}}
     HISTORY.on = True
     days: dict[date, list] = {}
     try:
@@ -1269,6 +1269,7 @@ def reconcile_visits(db: Session, d_from: date, d_to: date, apply: bool = False,
     appts = db.scalars(select(Appointment).where(Appointment.start >= lo - timedelta(days=120), Appointment.start < hi + timedelta(days=400))).all()
     by_rid = {a.cb_record_id: a for a in appts if a.cb_record_id}
     native = {(a.patient_id, a.start) for a in appts if a.status != "cancelled"}
+    native_day = {(a.patient_id, a.start.date()): a for a in appts if a.status != "cancelled"}
     todo: dict[int, date] = {}
     names = _service_names(db)
     seen_rids: set[int] = set()
@@ -1311,6 +1312,9 @@ def reconcile_visits(db: Session, d_from: date, d_to: date, apply: bool = False,
                     rep["ok"] += 1
             elif p and (p.id, start) in native:
                 rep["ok"] += 1
+            elif p and (p.id, start.date()) in native_day:   # той самий пацієнт уже записаний у CRM цього дня на інший час —
+                a2 = native_day[(p.id, start.date())]        # схоже на перенесення; дубль не створюємо, вирішує людина
+                rep["sameday"].append({**row, "appt": a2.id, "crm_at": a2.start.strftime("%d.%m.%Y %H:%M")})
             elif closed:                                     # запис на день, коли медичний простір зачинений, — не переносимо
                 rep["offday"].append({**row, "st": _flags(v)})
             else:
@@ -1322,6 +1326,22 @@ def reconcile_visits(db: Session, d_from: date, d_to: date, apply: bool = False,
             rep["gone"].append({"id": a.cb_record_id, "appt": a.id, "at": a.start.strftime("%d.%m.%Y %H:%M"),
                                 "name": a.patient.full_name if a.patient else "", "svc": ", ".join(x.get("name", "") for x in (a.services or []))[:120]})
     rep["gone"].sort(key=lambda r: datetime.strptime(r["at"], "%d.%m.%Y %H:%M"))
+    # кеш старої синхронізації: рядки візитів CleverBox (ще не записи CRM), яких CleverBox уже не віддає як активні, — календар їх досі показує
+    stale = [v for v in db.scalars(select(Visit).where(Visit.source == "cb_visit", Visit.status == "booked", Visit.starts_at >= lo, Visit.starts_at < hi))
+             if v.starts_at.date() in ok_days and str(v.external_id).split("-")[0].isdigit()
+             and int(str(v.external_id).split("-")[0]) not in seen_rids and int(str(v.external_id).split("-")[0]) not in by_rid]
+    pnames = {p.id: p.full_name for p in by_cb.values()}
+    seen_st = set()
+    for v in sorted(stale, key=lambda x: x.starts_at):
+        k = (str(v.external_id).split("-")[0], v.starts_at)
+        if k not in seen_st:
+            seen_st.add(k)
+            rep["stale"].append({"id": int(k[0]), "at": v.starts_at.strftime("%d.%m.%Y %H:%M"), "name": pnames.get(v.patient_id, ""),
+                                 "svc": (v.service_name or "")[:120]})
+    if prune and stale:
+        for v in stale:
+            db.delete(v)
+        rep["pruned"], rep["stale"] = len(seen_st), []
     if apply and todo:
         r2 = import_visits(db, todo, cb=_CachedCB(days), user_id=user_id)
         rep["added"] = r2["added"]
