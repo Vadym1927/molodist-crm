@@ -628,9 +628,12 @@ def link_patients(db: Session, cb: CleverBox) -> dict:
     return res
 
 
+CB_CANCEL_STATUS = {"6", "21"}          # 6 — скасований; 21 — перенесений на інший час (у календарі CleverBox не показується)
+
+
 def visit_cancelled(v: dict) -> bool:
     """Запис CleverBox скасовано: /visits віддає числовий status (6 — скасований; 1 — активний), текстовий _status буває порожнім."""
-    return str(v.get("status") or "").strip() == "6" or bool(CANCEL_RE.search(str(v.get("_status") or "")))
+    return str(v.get("status") or "").strip() in CB_CANCEL_STATUS or bool(CANCEL_RE.search(str(v.get("_status") or "")))
 
 
 def visit_services(v: dict) -> list[dict]:
