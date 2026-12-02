@@ -1245,7 +1245,7 @@ def reconcile_visits(db: Session, d_from: date, d_to: date, apply: bool = False,
     missing — є в CleverBox, немає в CRM (apply=True — переносимо); cancelled — у CleverBox скасовано, а в CRM запис активний;
     moved — час у CleverBox інший, ніж у CRM. Запис CRM, створений вручну на того ж пацієнта й час, вважається наявним."""
     rep = {"from": d_from.isoformat(), "to": d_to.isoformat(), "total": 0, "ok": 0, "missing": [], "cancelled": [], "moved": [],
-           "gone": [], "errors": [], "added": []}
+           "gone": [], "offday": [], "errors": [], "added": [], "fields": "", "flags": {}}
     HISTORY.on = True
     days: dict[date, list] = {}
     try:
@@ -1267,8 +1267,19 @@ def reconcile_visits(db: Session, d_from: date, d_to: date, apply: bool = False,
     todo: dict[int, date] = {}
     names = _service_names(db)
     seen_rids: set[int] = set()
+    from ..services import clinic as _clinic
+    _flag_re = re.compile(r"status|state|cancel|delet|type|is_|active|confirm|done|paid", re.I)
+
+    def _flags(v: dict) -> str:                              # службові поля запису (без персональних даних) — для діагностики статусів
+        return " ".join(f"{k}={str(x)[:24]}" for k, x in sorted(v.items())
+                        if _flag_re.search(k) and isinstance(x, (str, int, float, bool)) and str(x) != "")[:200]
     for day, rows in sorted(days.items()):
+        closed = _clinic.hours_for(db, day) is None
         for v in rows:
+            if not rep["fields"]:
+                rep["fields"] = ",".join(sorted(v.keys()))[:600]
+            for part in _flags(v).split():
+                rep["flags"][part] = rep["flags"].get(part, 0) + 1
             try:
                 rid = int(v.get("id") or 0)
             except (TypeError, ValueError):
@@ -1295,8 +1306,10 @@ def reconcile_visits(db: Session, d_from: date, d_to: date, apply: bool = False,
                     rep["ok"] += 1
             elif p and (p.id, start) in native:
                 rep["ok"] += 1
+            elif closed:                                     # запис на день, коли медичний простір зачинений, — не переносимо
+                rep["offday"].append({**row, "st": _flags(v)})
             else:
-                rep["missing"].append(row)
+                rep["missing"].append({**row, "st": _flags(v)})
                 todo[rid] = day
     ok_days = set(days)                                      # запис CRM з № CleverBox, якого CleverBox за ці дні вже не віддає —
     for a in appts:                                          # там його скасували або перенесли на іншу дату

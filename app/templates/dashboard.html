@@ -2,11 +2,11 @@
 {% block body %}
 <div class="row between" style="margin-bottom:18px">
   <div><h1>Реалізація бюті-планів</h1>
-    <div class="muted small">CleverBox: {{ ('синхронізовано ' ~ last_sync.replace('T',' ')) if last_sync else ('не підключено — додайте токен у .env' if not cb else 'ще не синхронізовано') }}</div></div>
+    {% set _wmd = work_mode() %}<div class="muted small">{% if _wmd.autonomous %}Облік ведеться в CRM (автономний режим){% else %}CleverBox: {{ ('синхронізовано ' ~ last_sync.replace('T',' ')) if last_sync else ('не підключено — додайте токен у .env' if not cb else 'ще не синхронізовано') }}{% endif %}</div></div>
   <div class="row">
     <form method="get" class="row small"><span class="muted">Плани з</span><input type="date" name="df" value="{{ df or '' }}">
       <span class="muted">по</span><input type="date" name="dt_" value="{{ dt_ or '' }}"><button class="btn ghost">OK</button></form>
-    {% if cb and can(user,'sync') %}<form method="post" action="/actions/sync"><button class="btn ghost">↻ Синхронізувати</button></form>{% endif %}
+    {% if cb and can(user,'sync') and not _wmd.autonomous %}<form method="post" action="/actions/sync"><button class="btn ghost">↻ Синхронізувати</button></form>{% endif %}
     {% if sheets and can(user,'sheets') %}<form method="post" action="/actions/sheets"><button class="btn ghost">Google Sheets</button></form>{% endif %}
     {% if can(user,'send_digest') %}<form method="post" action="/actions/digest"><button class="btn">Надіслати нагадування</button></form>{% endif %}
   </div>

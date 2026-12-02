@@ -1186,6 +1186,8 @@ def logout(request: Request):
 @app.get("/me/panel", response_class=HTMLResponse)
 def me_panel(request: Request, user: User = Depends(current_user), db: Session = Depends(db_dep)):
     """Панель профілю (клік по аватару): фото, вихід, касова зміна, відкриті зміни, хто онлайн."""
+    if request.headers.get("sec-fetch-dest") == "document":      # панель відкрили окремою сторінкою — ведемо на повну
+        return RedirectResponse("/me", 303)
     from .services import shifts as sh
     cur = sh.current(db, user)
     users = {u.id: u.name for u in db.scalars(select(User))}
@@ -4680,6 +4682,8 @@ def calendar_cb_reconcile(days: int = Form(14), start: str = Form(""), apply: st
 @app.get("/calendar/day-stats", response_class=HTMLResponse)
 def calendar_day_stats(request: Request, d: str = "", doc: int = 0, user: User = Depends(require("book")), db: Session = Depends(db_dep)):
     """Статистика дня (кнопка в календарі)."""
+    if request.headers.get("sec-fetch-dest") == "document":      # панель відкрили окремою сторінкою — ведемо на повну
+        return RedirectResponse("/calendar", 303)
     from .services import day_stats
     try:
         day = date.fromisoformat(d) if d else date.today()
@@ -6707,6 +6711,8 @@ async def stock_balances_import(file: UploadFile = File(...), user: User = Depen
 # ---------------- Дзвіночок, телефонія, центр спілкування ----------------
 @app.get("/notifications", response_class=HTMLResponse)
 def notifications_panel(request: Request, user: User = Depends(current_user), db: Session = Depends(db_dep)):
+    if request.headers.get("sec-fetch-dest") == "document":      # панель відкрили окремою сторінкою — ведемо на повну
+        return RedirectResponse("/", 303)
     from .services import notifications as nt
     xs = nt.items(db, user)
     html = templates.get_template("_notifications.html").render(items=xs)
