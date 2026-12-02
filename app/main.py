@@ -785,6 +785,29 @@ async def lifespan(app: FastAPI):
             _dkd.detach_shop(db)
             db.merge(SyncState(key="dk_detach_shop_v1", value="1"))
             db.commit()
+        if not db.get(SyncState, "medik8_site_prices_20261202"):   # 02.12.2026 (власник): Medik8 на сайті — за офіційними цінами medik8.ua, у клініці — свої;
+            from .services import shop_front as _sfk                  # 6 позицій −15% на тиждень у «Розпродаж»
+            _mk8 = {73: 3700, 77: 1600, 71: 2100, 66: 3200, 49: 5500, 56: 3250, 113: 4300, 122: 2650, 60: 4000, 142: 3950, 61: 3500,
+                    40: 2000, 35: 1600, 150: 2800, 514: 4250, 36: 2800, 129: 2000, 62: 1650, 74: 3850, 99: 2700, 72: 2950, 141: 3950,
+                    39: 3000, 41: 3200, 63: 3400, 38: 2800}
+            _ok = []
+            for _id, _pr in _mk8.items():
+                _p = db.get(Product, _id)
+                if _p and "medik" in f"{_p.brand or ''} {_p.name or ''}".lower():
+                    _si = dict(_p.site_info or {})
+                    _si["price_site"] = float(_pr)
+                    _p.site_info = _si
+                    _ok.append(_id)
+            db.commit()
+            _sale = [i for i in (49, 142, 60, 66, 56, 150) if i in _ok]
+            try:
+                _sfk.bulk(db, _sale, "sale", {"pct": "15", "until": "2026-12-09"})
+                _sfk.bulk(db, _sale, "sticker", {"sticker": "розпродаж"})
+                _sfk.bulk(db, _sale, "cat_add", {"cat": "/shop/sale/"})
+            except Exception as _e:  # noqa: BLE001
+                log.warning("medik8 sale: %s", _e)
+            db.merge(SyncState(key="medik8_site_prices_20261202", value=f"{len(_ok)} цін, розпродаж: {_sale}"))
+            db.commit()
         if not db.get(SyncState, "revert_unrecorded_v1"):        # відкат: оплати без поставки НЕ списуємо — спишуться з поставкою
             from .services import payments as _pay1
             _pay1.revert_booked_without_supply(db)
