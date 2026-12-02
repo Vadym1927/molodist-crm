@@ -1253,7 +1253,7 @@ def reconcile_visits(db: Session, d_from: date, d_to: date, apply: bool = False,
     missing — є в CleverBox, немає в CRM (apply=True — переносимо); cancelled — у CleverBox скасовано, а в CRM запис активний;
     moved — час у CleverBox інший, ніж у CRM. Запис CRM, створений вручну на того ж пацієнта й час, вважається наявним."""
     rep = {"from": d_from.isoformat(), "to": d_to.isoformat(), "total": 0, "ok": 0, "missing": [], "cancelled": [], "moved": [],
-           "gone": [], "offday": [], "sameday": [], "stale": [], "pruned": 0, "errors": [], "added": [], "fields": "", "flags": {}}
+           "gone": [], "offday": [], "sameday": [], "stale": [], "crm_only": [], "pruned": 0, "errors": [], "added": [], "fields": "", "flags": {}}
     HISTORY.on = True
     days: dict[date, list] = {}
     try:
@@ -1277,6 +1277,7 @@ def reconcile_visits(db: Session, d_from: date, d_to: date, apply: bool = False,
     names = _service_names(db)
     seen_rids: set[int] = set()
     cancel_rids: set[int] = set()
+    cb_active: set[tuple] = set()                            # (cleverbox_id клієнта, початок) активних записів CleverBox
     from ..services import clinic as _clinic
     _flag_re = re.compile(r"status|state|cancel|delet|type|is_|active|confirm|done|paid", re.I)
 
@@ -1301,6 +1302,8 @@ def reconcile_visits(db: Session, d_from: date, d_to: date, apply: bool = False,
             p = by_cb.get(int(v.get("client_id") or 0))
             name = (p.full_name if p else (cl.get("name") or "")).strip() or f"клієнт #{v.get('client_id')}"
             (cancel_rids if visit_cancelled(v) else seen_rids).add(rid)   # рядок кешу зі скасованим № вважається застарілим
+            if not visit_cancelled(v):
+                cb_active.add((int(v.get("client_id") or 0), start))
             row = {"id": rid, "at": start.strftime("%d.%m.%Y %H:%M"), "name": name, "master": str(v.get("master") or "")[:40],
                    "svc": ", ".join(filter(None, (svc_name(s, names, svc_id(s)) or "" for s in visit_services(v))))[:120]}
             a = by_rid.get(rid)
@@ -1331,6 +1334,14 @@ def reconcile_visits(db: Session, d_from: date, d_to: date, apply: bool = False,
             rep["gone"].append({"id": a.cb_record_id, "appt": a.id, "at": a.start.strftime("%d.%m.%Y %H:%M"),
                                 "name": a.patient.full_name if a.patient else "", "svc": ", ".join(x.get("name", "") for x in (a.services or []))[:120]})
     rep["gone"].sort(key=lambda r: datetime.strptime(r["at"], "%d.%m.%Y %H:%M"))
+    gone_ids = {g["appt"] for g in rep["gone"]}              # записи, що є лише в CRM (на період переходу: перевірити, чи їх не перенесли в CleverBox)
+    for a in sorted(appts, key=lambda x: x.start):
+        if a.status in ("booked", "confirmed") and a.start.date() in ok_days and a.id not in gone_ids \
+                and a.cb_record_id not in seen_rids and a.cb_record_id not in cancel_rids \
+                and ((a.patient.cleverbox_id if a.patient else None) or 0, a.start) not in cb_active:
+            rep["crm_only"].append({"id": a.cb_record_id or 0, "appt": a.id, "at": a.start.strftime("%d.%m.%Y %H:%M"),
+                                    "name": a.patient.full_name if a.patient else "",
+                                    "svc": ", ".join(x.get("name", "") for x in (a.services or []))[:120]})
     # кеш старої синхронізації: рядки візитів CleverBox (ще не записи CRM), яких CleverBox уже не віддає як активні, — календар їх досі показує
     stale = [v for v in db.scalars(select(Visit).where(Visit.source == "cb_visit", Visit.status == "booked", Visit.starts_at >= lo, Visit.starts_at < hi))
              if v.starts_at.date() in ok_days and str(v.external_id).split("-")[0].isdigit()

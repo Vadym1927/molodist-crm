@@ -78,5 +78,6 @@ def test_reconcile_sameday_and_stale():
         db.commit()
         r = cbx.reconcile_visits(db, date(2026, 12, 4), date(2026, 12, 4), apply=True, cb=CB())
         assert [x["id"] for x in r["sameday"]] == [990401] and not r["added"] and [x["id"] for x in r["stale"]] == [990402]
+        assert [x["name"] for x in r["crm_only"]] == ["Той Самий День"]
         r = cbx.reconcile_visits(db, date(2026, 12, 4), date(2026, 12, 4), cb=CB(), prune=True)
         assert r["pruned"] == 1 and db.query(Visit).filter(Visit.external_id == "990402-1").count() == 0
