@@ -917,12 +917,13 @@ STRAT = {
              "lead": "Апарат STRATOSPHERE діє на тканини ритмічною компресією й вібрацією: розганяє лімфу, зменшує набряки, "
                      "покращує тонус і рельєф шкіри. Без болю, вакууму й синців. Перший візит — 1 500 ₴, щоб ви могли оцінити результат.",
              "cta": "Записатися за 1 500 ₴", "cta2": "Результати", "cta2_href": "#rezultaty",
+             "offer": {"big": "1 500 ₴", "t": "перший візит · 50 хв", "old": "1 800 ₴"},
              "media": [], "crop": "st-hero.webp", "img": "c-massage.webp", "og": "og-home.webp", "no_price": True,
              "img_alt": "Апаратний масаж STRATOSPHERE у MOLODIST, Київ"},
-    "facts": [("Без болю й синців", "Без вакуумного захоплення шкіри — після процедури немає синців і судинної сітки", "", "Без вакууму"),
-              ("50 або 80 хвилин", "Окремі зони або все тіло — тривалість обираєте разом зі спеціалістом", "", "50 / 80 хв"),
-              ("Перший візит — 1 500 ₴", "Повна процедура 50 хв за зниженою ціною, щоб ви оцінили ефект", "", "1 500 ₴"),
-              ("Курсом вигідніше", "Абонементи на 6 і 10 процедур — для стійкого результату", "", "6 · 10")],
+    "facts": [("Перший візит — 1 500 ₴", "Повна процедура 50 хв замість 1 800 ₴, щоб ви оцінили ефект на собі", "", "1 500 ₴"),
+              ("Без болю й синців", "Без вакуумного захоплення шкіри — після процедури немає синців і судинної сітки", "crop:st-f-skin.webp"),
+              ("50 або 80 хвилин", "Окремі зони або все тіло — тривалість обираєте разом зі спеціалістом", "crop:st-f-dev.webp"),
+              ("Курсом вигідніше", "Абонементи на 6 і 10 процедур — від 1 600 ₴ за процедуру", "crop:st-f-waist.webp")],
     "pain": {"title": "Знайомо?",
              "items": ["Увечері набрякають ноги, а зранку обличчя",
                        "Целюліт на стегнах і сідницях не минає від кремів",
@@ -936,11 +937,12 @@ STRAT = {
              "btn": "Записатися на перший візит"},
     "about": {"id": "zony", "eyebrow": "Зони", "title": "Де працює STRATOSPHERE",
               "text": "Процедуру проводять на окремих зонах або по всьому тілу. Зони й кількість процедур спеціаліст підбирає під ваш запит.",
-              "items": [("Стегна й сідниці", "Целюліт, нерівний рельєф, тонус і форма сідниць."),
-                        ("Живіт і талія", "Пружність шкіри після схуднення чи пологів, обʼєм талії."),
-                        ("Ноги", "Набряки, важкість і відчуття втоми в ногах."),
-                        ("Руки й спина", "Тонус шкіри рук, напруга в спині й плечах."),
-                        ("Усе тіло", "Лімфодренаж і загальне відчуття легкості після процедури.")]},
+              "alt": "зона апаратного масажу STRATOSPHERE",
+              "items": [("Стегна й сідниці", "Тонус, форма сідниць і рівніший рельєф.", "crop:st-z-glute.webp"),
+                        ("Живіт і талія", "Пружність шкіри після схуднення чи пологів, обʼєм талії.", "crop:st-z-belly.webp"),
+                        ("Целюліт", "«Апельсинова кірка» на стегнах — курсом процедур.", "crop:st-z-cell.webp"),
+                        ("Набряки й важкість", "Лімфодренаж: легкість у ногах уже після першої процедури.", "crop:st-z-legs.webp"),
+                        ("Усе тіло", "80 хвилин по всіх зонах — тонус, легкість, рівна шкіра.", "crop:st-z-body.webp")]},
     "cases": {"title": "Результати пацієнток",
               "text": "Фото пацієнток MOLODIST до й після курсу апаратного масажу STRATOSPHERE.",
               "alt": "апаратного масажу STRATOSPHERE",
@@ -965,7 +967,8 @@ STRAT = {
               "text": "Перший візит — 1 500 ₴ за 50 хвилин. Адміністратор передзвонить і підбере зручний час."},
     "procs": {"title": "Ціни на апаратний масаж STRATOSPHERE",
               "text": "Перший візит — 1 500 ₴ за 50 хвилин. Курсом — вигідніше.",
-              "groups": [{"t": "Апаратний масаж STRATOSPHERE", "d": "Разові процедури й курси", "cat": ["масаж"], "n": 12, "c2": True}]},
+              "groups": [{"t": "Разові процедури", "d": "Перший візит 50 хв — 1 500 ₴ замість 1 800 ₴", "cat": ["масаж"], "n": 6},
+                         {"t": "Курси (абонементи)", "d": "Діють 180 днів · можна ділити між зонами", "pkg": r"stratosphere|стратосфер", "n": 6}]},
     "doctor": {"match": "чугунова", "n": 1, "title": "Процедуру проводить",
                "lead": "Анна Чугунова — лікар, спеціаліст з естетичної медицини. Працює з апаратним масажем STRATOSPHERE і лазерною епіляцією."},
     "reviews_kw": r"стратосфер|stratosphere|масаж|набряк|целюліт",
@@ -992,7 +995,7 @@ STRAT = {
 LANDINGS = {ACNE["slug"]: ACNE, PIGMENT["slug"]: PIGMENT, LASER["slug"]: LASER, SKIN["slug"]: SKIN, ZMORSHKY["slug"]: ZMORSHKY, PRICE["slug"]: PRICE, SYROVA["slug"]: SYROVA, MOLES["slug"]: MOLES, STRAT["slug"]: STRAT}
 
 # Старі сторінки Tilda, які зібрано в одну нову: постійне перенаправлення (301) — Google переносить накопичену вагу на нову адресу.
-REDIRECTS = {"ipl-therapy": PIGMENT["slug"], "fotoomolodzhennya-ipl": PIGMENT["slug"], "lazerne-vydalennya-sudyn": PIGMENT["slug"],
+REDIRECTS = {"dermatoskopiya": "vydalennia-rodymok", "ipl-therapy": PIGMENT["slug"], "fotoomolodzhennya-ipl": PIGMENT["slug"], "lazerne-vydalennya-sudyn": PIGMENT["slug"],
              "likuvannya-sudin": PIGMENT["slug"], "likuvannya-rozatsea": PIGMENT["slug"], "likuvannya-akne-ipl": PIGMENT["slug"],
              "consultation-lazerna-epilyatsiya": LASER["slug"], "udalenie-papilom": "vydalennia-rodymok",
              "kosmetologiya": SKIN["slug"], "daryakolgan": "dr-kolgan/"}
@@ -1004,6 +1007,10 @@ def _rows(db: Session) -> dict[int, float]:
         return {r["id"]: r["price"] for k in ("beautyplan", "vydalennia-rodymok") for g in sp.prices(db, sp.PAGES[k]) for r in g["rows"]}
     except Exception:  # noqa: BLE001
         return {}
+
+
+def money_(v) -> str:
+    return f"{round(v):,}".replace(",", " ") + " ₴"
 
 
 def data(db: Session, lp: dict, home: dict, base: str) -> dict:
@@ -1031,6 +1038,19 @@ def data(db: Session, lp: dict, home: dict, base: str) -> dict:
         pl = []
     procs = []
     for g in (lp.get("procs") or {}).get("groups", []):
+        if g.get("pkg"):                            # курси — з активних шаблонів абонементів CRM («Сертифікати й абонементи»)
+            from . import certificates as _cs
+            its = []
+            for x in _cs.packages(db):
+                if x.get("active") is False or not re.search(g["pkg"], x.get("name") or "", re.I) or not x.get("price"):
+                    continue
+                n_ = _cs.visits_from_name(x["name"])
+                mm = re.search(r"(\d+)\s*хв", x["name"])
+                nm = f"Курс {n_} процедур" + (f" · {mm.group(1)} хв" if mm else "")
+                its.append({"id": f"pkg{x['id']}", "name": nm + (f" ({money_(x['price'] / n_)} за процедуру)" if n_ > 1 else ""), "price": x["price"]})
+            its.sort(key=lambda z: (z["name"], z["price"]))
+            procs.append({**g, "items": its[:g.get("n", 8)], "more": 0, "lo": min((z["price"] for z in its), default=None)})
+            continue
         items = [] if g.get("by_item") else [i for cat in pl if any(k in cat["name"].lower() for k in g["cat"]) for i in cat["items"]]
         if not items:
             items = [i for cat in pl for i in cat["items"] if any(k in i["name"].lower() for k in g["cat"])]

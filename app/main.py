@@ -10494,7 +10494,7 @@ def settings_site(request: Request, user: User = Depends(require("users")), db: 
     tpages = sorted((k, v) for k, v in tc.get("map", {}).items() if k not in sp.PAGES)
     from .services import site_ig_assets as _sia
     return render(request, "site_settings.html", nav="settings", c=sp.cfg(db), pages=pages, svc=svc, money=sp.money, media=sp.media_list(),
-                  ig=(_sia.state(db).get("akne") or {}), ig_pg=(_sia.state(db).get("pigment") or {}), ig_bp=(_sia.state(db).get("bp") or {}),
+                  ig=(_sia.state(db).get("akne") or {}), ig_pg=(_sia.state(db).get("pigment") or {}), ig_bp=(_sia.state(db).get("bp") or {}), ig_st=(_sia.state(db).get("strat") or {}),
                   tc=tc, tpages=tpages, qmsg=request.query_params.get("msg", ""), qerr=request.query_params.get("err", ""),
                   slots=sorted({n for p_ in sp.PAGES.values() for n in [(p_.get("img") or {}).get("hero")] + (p_.get("img") or {}).get("gallery", []) if n}
                                | {f"doc-{k}.webp" for k in sp.DOCTORS}))

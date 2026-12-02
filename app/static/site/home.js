@@ -164,10 +164,16 @@
       try { localStorage.setItem('mlds_pop', String(Date.now())); } catch (x) {}
       (window.dataLayer = window.dataLayer || []).push({ event: 'promo_popup_show', popup_reason: why });
     };
-    var DL = force ? 1200 : Math.max(20, +pop.getAttribute('data-delay') || 20) * 1000;      // і на ПК, і на телефоні — не раніше 20 с
-    var tick = function () { if (modal && !modal.hidden) { setTimeout(tick, 5000); return; } show('timer'); };   // форма відкрита — почекати
-    setTimeout(tick, DL);
-    d.addEventListener('mouseout', function (e) { if (!e.relatedTarget && e.clientY <= 0 && Date.now() - T0 > DL) show('exit'); });
+    // банер — лише коли людина прогорнула сторінку до половини (рішення власника 02.12: таймер дратував, банер закривали)
+    if (force) setTimeout(function () { show('force'); }, 1200);
+    var onScr = function () {
+      var h = d.documentElement, max = h.scrollHeight - innerHeight;
+      if (max > 0 && (scrollY || h.scrollTop) / max >= 0.5) {
+        if (modal && !modal.hidden) return;
+        removeEventListener('scroll', onScr); show('scroll50');
+      }
+    };
+    addEventListener('scroll', onScr, { passive: true });
     pop.addEventListener('click', function (e) {
       if (e.target.closest && e.target.closest('[data-pop-close]')) { pop.hidden = true; pop.classList.remove('on'); }
     });
