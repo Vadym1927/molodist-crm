@@ -14705,6 +14705,7 @@ def finance_bonuses(request: Request, df: str = "", dt_: str = "", q: str = "", 
 def amort_page(request: Request, year: int = 0, user: User = Depends(require("finance")), db: Session = Depends(db_dep)):
     from .services import amort as am, cashboxes as cbx
     today = date.today()
+    am.sync_paycal_expenses(db)
     rows = am.overview(db, today)
     yr = year or today.year
     if yr != today.year:

@@ -196,6 +196,8 @@ def pay(db: Session, it: PayItem, amount: float, day: date, cashbox: str | None,
     it.status, it.finop_id, it.paid_at, it.amount_fact = "paid", op.id, day, op.amount
     if cashbox:
         it.cashbox = cashbox
+    from . import amort as _am
+    _am.link_paycal_expense(db, it, op)                       # кредит / ремонт з рахунку фонду → «Витрати з фонду»
     db.commit()
     return op
 

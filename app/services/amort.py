@@ -337,6 +337,36 @@ def expense(db: Session, asset: AmortAsset | None, day: date, amount: float, cas
     return t
 
 
+def fund_cashboxes(db: Session) -> set[str]:
+    """Рахунки фонду амортизації (куди погашають апарати)."""
+    return {c for (c,) in db.execute(select(AmortAsset.cashbox).where(AmortAsset.cashbox.is_not(None))) if c}
+
+
+def link_paycal_expense(db: Session, it, op: FinOp) -> AmortTxn | None:
+    """Оплачений у календарі платіж «Кредити й зобовʼязання» / «Обладнання й ремонт» з рахунку фонду → «Витрати з фонду»."""
+    if not op or op.kind != "expense" or (getattr(it, "group", "") not in ("debt", "capex")) or op.cashbox not in fund_cashboxes(db):
+        return None
+    if db.scalar(select(AmortTxn.id).where(AmortTxn.finop_id == op.id)):
+        return None
+    t = AmortTxn(asset_id=None, kind="expense", day=op.day, amount=round(float(op.amount or 0), 2), cashbox=op.cashbox,
+                 note=(getattr(it, "name", None) or op.comment or "Платіжний календар")[:300], finop_id=op.id, created_by=op.created_by)
+    db.add(t)
+    return t
+
+
+def sync_paycal_expenses(db: Session, since: date = date(2026, 11, 1)) -> int:
+    """Дотягнути у фонд уже оплачені з календаря платежі (ті, що були до появи звʼязку)."""
+    from ..models import PayItem
+    n = 0
+    for it in db.scalars(select(PayItem).where(PayItem.status == "paid", PayItem.finop_id.is_not(None), PayItem.group.in_(("debt", "capex")))):
+        op = db.get(FinOp, it.finop_id)
+        if op and not op.deleted_at and op.day >= since and link_paycal_expense(db, it, op):
+            n += 1
+    if n:
+        db.commit()
+    return n
+
+
 def delete_txn(db: Session, t: AmortTxn) -> None:
     if t.finop_id:
         f = db.get(FinOp, t.finop_id)
@@ -352,7 +382,10 @@ def txns(db: Session, asset_id: int | None = None, kind: str | None = None) -> l
         q = q.where(AmortTxn.asset_id == asset_id)
     if kind:
         q = q.where(AmortTxn.kind == kind)
-    return db.scalars(q).all()
+    rows = db.scalars(q).all()
+    dead = {i for (i,) in db.execute(select(FinOp.id).where(FinOp.id.in_([t.finop_id for t in rows if t.finop_id] or [0]),
+                                                             FinOp.deleted_at.is_not(None)))}
+    return [t for t in rows if t.finop_id not in dead]       # операцію скасовано / платіж повернуто — витрати вже немає
 
 
 # ---------------- перенесення з таблиці + міграція позицій ----------------
