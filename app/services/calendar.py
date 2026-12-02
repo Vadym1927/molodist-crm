@@ -1,6 +1,8 @@
 """Розділ «Календар»: записи CleverBox + очікувані процедури за бюті-планами + дедлайни задач."""
 from __future__ import annotations
 
+import re
+
 from dataclasses import dataclass, field
 from datetime import datetime, date, timedelta
 
@@ -46,6 +48,9 @@ class Event:
     @property
     def minutes(self) -> int:
         return max(15, int((self.ends - self.when).total_seconds() // 60)) if self.ends else 60
+
+
+_TECH_NOTE = re.compile(r"Запис CleverBox №\d+")          # службова позначка перенесення — у сітці календаря не показуємо
 
 
 def own_only(db: Session, user: User) -> bool:
@@ -109,7 +114,8 @@ def events(db: Session, user: User, start: date, days: int = 7, doctor_id: int |
             out[d].append(Event("attended" if a.status in ("done", "paid", "no_show") else "visit", a.start, a.patient.full_name, sv,
                                 a.patient_id, in_plan=a.patient_id in plan_patients, doctor_id=a.doctor_id,
                                 service=", ".join(s.get("name", "") for s in a.services or []) or None,
-                                ends=a.end, status_label=_AST.get(a.status), appt_id=a.id, status=a.status, note=a.comment,
+                                ends=a.end, status_label=_AST.get(a.status), appt_id=a.id, status=a.status,
+                                note=None if _TECH_NOTE.fullmatch(a.comment or "") else a.comment,
                                 paid=bool(a.sale_id), online=a.source in ("online", "bot"),
                                 ckey=a.status if a.status in ("done", "paid") else ("paid" if (_paid_on and (a.sale_id or a.cb_paid) and a.status not in _vs.CANCEL) else a.status)))
     for v in rows:

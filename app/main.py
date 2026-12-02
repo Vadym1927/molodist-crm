@@ -848,6 +848,16 @@ async def lifespan(app: FastAPI):
         sched.add_job(job_energy, "cron", hour="0,6,12,18", minute=7)
         sched.add_job(job_energy_report, "cron", hour=8, minute=0)
         sched.add_job(job_paycal, "cron", hour=9, minute=0)
+        try:                                               # збій фонового завдання (синк, нагадування, бекап…) — теж у журнал збоїв
+            from apscheduler.events import EVENT_JOB_ERROR
+
+            def _job_err(ev):
+                from .services import errlog
+                if ev.exception:
+                    errlog.record(f"фонове завдання: {ev.job_id}", "JOB", None, ev.exception)
+            sched.add_listener(_job_err, EVENT_JOB_ERROR)
+        except Exception:      # noqa: BLE001
+            pass
         sched.start()
     except Exception as e:          # noqa: BLE001
         log.warning("scheduler not started: %s", e)
