@@ -30,7 +30,7 @@ TOPICS = {"akne": {"reel": r"чотири фактор|4 фактор", "reel2":
           # сторінка «Зморшки й вікові зміни»: конкретні публікації (кейси контурної пластики) — за кодом з посилання
           "zmorshky": {"reel": r"(?!x)x", "posts": r"(?!x)x", "ba": r"(?!x)x", "codes": ["Dbpt1PsiFuY", "DTyZqaBDEbQ"], "opt_in": True},
           # сторінка «Апаратний масаж STRATOSPHERE»: «до / після» з публікацій про стратосферу
-          "strat": {"reel": r"(?!x)x", "posts": r"stratosphere|стратосфер", "ba": r"до\s*/?\s*(і\s*)?після|результат|кейс|динамік|до та після"},
+          "strat": {"reel": r"(?!x)x", "posts": r"stratosphere|стратосфер", "ba": r".", "limit": 100},   # усі фото про STRATOSPHERE; невдалі власник ховає
           "bp": {"reel": r"beauty\s*plan(?!\s*anti)|бюті[\s-]?план", "posts": r"(?!x)x", "ba": r"(?!x)x", "opt_in": True}}
 
 
@@ -124,7 +124,7 @@ def refresh(db: Session, topic: str = "akne", http=None) -> dict:
     st = state(db)
     cur = st.get(topic) or {}
     try:
-        data = _list(db, http) if not t.get("codes") else _find(db, http, t["codes"])
+        data = _list(db, http, t.get("limit", 60)) if not t.get("codes") else _find(db, http, t["codes"])
     except Exception as e:  # noqa: BLE001
         cur["error"] = re.sub(r"access_token=[^&\s]+", "access_token=…", str(e))[:300]
         st[topic] = cur
