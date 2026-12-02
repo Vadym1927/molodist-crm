@@ -628,6 +628,11 @@ def link_patients(db: Session, cb: CleverBox) -> dict:
     return res
 
 
+def visit_cancelled(v: dict) -> bool:
+    """Запис CleverBox скасовано: /visits віддає числовий status (6 — скасований; 1 — активний), текстовий _status буває порожнім."""
+    return str(v.get("status") or "").strip() == "6" or bool(CANCEL_RE.search(str(v.get("_status") or "")))
+
+
 def visit_services(v: dict) -> list[dict]:
     """Послуги запису: CleverBox віддає їх у різних полях залежно від версії/методу."""
     for k in ("services", "service", "services_list", "items"):
@@ -686,7 +691,7 @@ def _future_one(db: Session, cb: CleverBox, p: Patient, names: dict | None = Non
     seen = set()
     for v in rows:
         label = v.get("_status") or ""
-        if CANCEL_RE.search(label):
+        if visit_cancelled(v):
             continue
         start = parse_dt(v.get("date_start"))
         if not start:
@@ -940,7 +945,7 @@ def sync_calendar(db: Session, cb: CleverBox, days: int = 14) -> int:
                        (",".join(sorted(sv[0].keys())) if isinstance(sv, list) and sv and isinstance(sv[0], dict) else type(sv).__name__))[:1000])
                 sample_saved = True
             label = v.get("_status") or ""
-            if CANCEL_RE.search(label):
+            if visit_cancelled(v):
                 continue
             cid = int(v.get("client_id") or 0)
             p = by_cb.get(cid)
@@ -1191,7 +1196,7 @@ def import_visits(db: Session, wanted: dict[int, date], cb: "CleverBox | None" =
                     rid = int(v.get("id") or 0)
                 except (TypeError, ValueError):
                     continue
-                if rid not in todo or todo[rid] != day:
+                if rid not in todo or todo[rid] != day or visit_cancelled(v):
                     continue
                 cid = int(v.get("client_id") or 0)
                 p = by_cb.get(cid)
@@ -1294,7 +1299,7 @@ def reconcile_visits(db: Session, d_from: date, d_to: date, apply: bool = False,
             row = {"id": rid, "at": start.strftime("%d.%m.%Y %H:%M"), "name": name, "master": str(v.get("master") or "")[:40],
                    "svc": ", ".join(filter(None, (svc_name(s, names, svc_id(s)) or "" for s in visit_services(v))))[:120]}
             a = by_rid.get(rid)
-            if CANCEL_RE.search(v.get("_status") or ""):
+            if visit_cancelled(v):
                 if a and a.status in ("booked", "confirmed"):
                     rep["cancelled"].append({**row, "appt": a.id})
                 continue

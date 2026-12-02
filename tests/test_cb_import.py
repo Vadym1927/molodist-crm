@@ -39,7 +39,7 @@ def test_reconcile():
                 return [{"id": 990301, "client_id": 7770002, "client": {"name": "Звірка Нова"}, "date_start": "2026-12-04 10:00:00",
                          "date_end": "2026-12-04 11:00:00", "services": [{"id": 1, "name": "Пілінг"}]},
                         {"id": 990302, "client_id": 7770003, "client": {"name": "Звірка Скасована"}, "date_start": "2026-12-04 12:00:00",
-                         "_status": "Скасовано", "services": [{"id": 1, "name": "Пілінг"}]},
+                         "status": 6, "services": [{"id": 1, "name": "Пілінг"}]},
                         {"id": 990303, "client_id": 7770004, "client": {"name": "Звірка Ручна"}, "date_start": "2026-12-04 14:00:00",
                          "services": [{"id": 1, "name": "Пілінг"}]}]
             return []
