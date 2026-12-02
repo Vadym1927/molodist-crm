@@ -58,7 +58,7 @@ for _n, _f, _bb in (("st-z-glute", "6161-3764-4438-b862-353434373631____-3.jpg",
                     ("st-z-belly", "3065-3437-4437-b634-386263343863____.png", (0.0, 0.0, 1.0, 1.0)),
                     ("st-z-cell", "3965-3861-4739-b166-326630326634____-5.jpg", (0.1, 0.0, 0.9, 1.0)),
                     ("st-z-legs", "6434-3737-4235-a539-613930663663____-4.jpg", (0.15, 0.0, 0.85, 1.0)),
-                    ("st-z-body", "3334-6131-4230-b866-363834376261__young-beautiful-woma.png", (0.0, 0.0, 1.0, 1.0)),
+                    ("st-z-body2", "3334-6131-4230-b866-363834376261__young-beautiful-woma.png", (0.0, 0.0, 1.0, 1.0)),
                     ("st-f-waist", "3436-6136-4838-a539-343238393134__1662619171_j-45-2.jpg", (0.1, 0.0, 0.9, 1.0)),
                     ("st-f-skin", "3065-3437-4437-b634-386263343863____.png", (0.2, 0.25, 0.8, 0.85)),
                     ("st-f-dev", "6565-3932-4739-b837-303932623838__photo_2025-12-18_133.jpeg", (0.45, 0.0, 1.0, 0.75))):
@@ -96,7 +96,13 @@ def path(name: str) -> Path | None:
     if not src.is_file():
         return None
     from PIL import Image
-    im = Image.open(src).convert("RGB")
+    im = Image.open(src)
+    if im.mode in ("RGBA", "LA", "P"):                       # прозорий PNG — на білий фон, а не чорний
+        im = im.convert("RGBA")
+        bg = Image.new("RGBA", im.size, (255, 255, 255, 255))
+        bg.alpha_composite(im)
+        im = bg
+    im = im.convert("RGB")
     w, h = im.size
     im = im.crop((int(box[0] * w), int(box[1] * h), int(box[2] * w), int(box[3] * h)))
     if name not in NO_WM:

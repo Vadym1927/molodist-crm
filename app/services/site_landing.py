@@ -942,7 +942,7 @@ STRAT = {
                         ("Живіт і талія", "Пружність шкіри після схуднення чи пологів, обʼєм талії.", "crop:st-z-belly.webp"),
                         ("Целюліт", "«Апельсинова кірка» на стегнах — курсом процедур.", "crop:st-z-cell.webp"),
                         ("Набряки й важкість", "Лімфодренаж: легкість у ногах уже після першої процедури.", "crop:st-z-legs.webp"),
-                        ("Усе тіло", "80 хвилин по всіх зонах — тонус, легкість, рівна шкіра.", "crop:st-z-body.webp")]},
+                        ("Усе тіло", "80 хвилин по всіх зонах — тонус, легкість, рівна шкіра.", "crop:st-z-body2.webp")]},
     "cases": {"title": "Результати пацієнток",
               "text": "Фото пацієнток MOLODIST до й після курсу апаратного масажу STRATOSPHERE.",
               "alt": "апаратного масажу STRATOSPHERE",
@@ -968,7 +968,7 @@ STRAT = {
     "procs": {"title": "Ціни на апаратний масаж STRATOSPHERE",
               "text": "Перший візит — 1 500 ₴ за 50 хвилин. Курсом — вигідніше.",
               "groups": [{"t": "Разові процедури", "d": "Перший візит 50 хв — 1 500 ₴ замість 1 800 ₴", "cat": ["масаж"], "n": 6},
-                         {"t": "Курси (абонементи)", "d": "Діють 180 днів · можна ділити між зонами", "pkg": r"stratosphere|стратосфер", "n": 6}]},
+                         {"t": "Курси (абонементи)", "d": "Діють 180 днів з дати покупки", "pkg": r"stratosphere|стратосфер", "n": 6}]},
     "doctor": {"match": "чугунова", "n": 1, "title": "Процедуру проводить",
                "lead": "Анна Чугунова — лікар, спеціаліст з естетичної медицини. Працює з апаратним масажем STRATOSPHERE і лазерною епіляцією."},
     "reviews_kw": r"стратосфер|stratosphere|масаж|набряк|целюліт",
@@ -1010,7 +1010,7 @@ BP = {
              "lead": "Лікар проводить апаратну діагностику шкіри, розбирає ваш запит, спосіб життя й попередній досвід — і дає письмовий "
                      "план: які процедури, в якому порядку, який домашній догляд і чого робити не варто. Без хаотичних процедур і зайвих витрат.",
              "cta": "Записатися на BEAUTY PLAN", "cta2": "Результати пацієнтів", "cta2_href": "#rezultaty",
-             "media": [], "img": "bp-hero.webp", "og": "og-bp.webp", "price_label": "Консультація BEAUTY PLAN",
+             "media": [], "img": "bp-hero.webp", "og": "og-bp.webp", "price_label": "Консультація BEAUTY PLAN Anti Age",
              "img_alt": "Консультація BEAUTY PLAN у MOLODIST — лікар підбирає догляд"},
     "facts": [("Апаратна діагностика", "OBSERV показує пігментацію, судини, пори й приховані зміни, яких не видно оком", "bp-f-observ.webp"),
               ("Анкета й аналіз", "Попередній досвід, харчування, сон, стрес, гормони — усе, що впливає на шкіру", "bp-f-anketa.webp"),
@@ -1171,7 +1171,7 @@ def data(db: Session, lp: dict, home: dict, base: str) -> dict:
                 mm = re.search(r"(\d+)\s*хв", x["name"])
                 nm = f"Курс {n_} процедур" + (f" · {mm.group(1)} хв" if mm else "")
                 its.append({"id": f"pkg{x['id']}", "name": nm + (f" ({money_(x['price'] / n_)} за процедуру)" if n_ > 1 else ""), "price": x["price"]})
-            its.sort(key=lambda z: (z["name"], z["price"]))
+            its.sort(key=lambda z: z["price"])
             procs.append({**g, "items": its[:g.get("n", 8)], "more": 0, "lo": min((z["price"] for z in its), default=None)})
             continue
         items = [] if g.get("by_item") else [i for cat in pl if any(k in cat["name"].lower() for k in g["cat"]) for i in cat["items"]]
