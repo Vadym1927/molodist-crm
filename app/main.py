@@ -12315,6 +12315,8 @@ async def settings_shop_save(request: Request, user: User = Depends(require("use
     c["cab_on"] = bool(f.get("cab_on"))
     c["coin_on"] = bool(f.get("coin_on"))
     c["order_login"] = bool(f.get("order_login"))
+    c["cab_invite_on"] = bool(f.get("cab_invite_on"))
+    c["cab_invite_sms"] = bool(f.get("cab_invite_sms"))
     if bool(f.get("coin_spend_on")) and not c.get("coin_spend_on"):
         from .services import coins as _cnl
         c["coin_spend_on"], c["coin_start"] = True, date.today().isoformat()

@@ -46,6 +46,8 @@
     <div class="small muted">Вхід за номером телефону й кодом: якщо покупець підключив бот турботи — код приходить у Telegram, інакше — SMS. «Запамʼятати мене» — на 180 днів.</div>
     <label class="ck" style="margin-top:6px"><input type="checkbox" name="cab_on" value="1" {{ 'checked' if c.cab_on }}> Вхід у кабінет увімкнено</label>
     <label class="ck" style="margin-top:6px"><input type="checkbox" name="order_login" value="1" {{ 'checked' if c.order_login }}> Замовлення — лише після входу або реєстрації (кошик зберігається)</label>
+    <label class="ck" style="margin-top:6px"><input type="checkbox" name="cab_invite_on" value="1" {{ 'checked' if c.cab_invite_on is not defined or c.cab_invite_on }}> Після оплати гостю — посилання в кабінет без коду (кабінет створюється сам, коїни за реєстрацію)</label>
+    <label class="ck" style="margin-top:6px"><input type="checkbox" name="cab_invite_sms" value="1" {{ 'checked' if c.cab_invite_sms is not defined or c.cab_invite_sms }}> …якщо немає Telegram — SMS (1 сегмент, платне)</label>
     <label style="margin-top:6px">Текст SMS / повідомлення з кодом<input name="cab_sms" value="{{ c.cab_sms }}" maxlength="200">
       <span class="small muted">{code} — місце для коду. Кирилицею в одну SMS вміщується до 70 символів.</span></label>
     <div class="grid" style="grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px"><label>Ліміт SMS із кодом на добу<input name="cab_sms_day" value="{{ c.cab_sms_day }}" inputmode="numeric"></label>

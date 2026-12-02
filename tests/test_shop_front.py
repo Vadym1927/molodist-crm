@@ -1489,3 +1489,17 @@ def test_site_price_override():
     assert sf._price(p) == 3950
     p.site_info = {"slug": "med8-x"}
     assert sf._price(p) == 4300
+
+
+def test_cab_magic_link():
+    from app.services import shop_cabinet as sc
+    from app.models import Patient, ShopAccount
+    with SessionLocal() as db:
+        p = Patient(full_name="Гість Магія", phone="380509998877"); db.add(p); db.commit()
+        tok = sc.magic_token(p.id)
+        assert sc.magic_login(db, {"cab_coin_signup": 100}, tok[:-1] + ("0" if tok[-1] != "0" else "1")) is None
+        got = sc.magic_login(db, {"cab_coin_signup": 100}, tok)
+        assert got and got[2].patient_id == p.id
+        assert db.scalars(__import__("sqlalchemy").select(ShopAccount).where(ShopAccount.patient_id == p.id)).first()
+        assert sc.me(db, got[0])[1].id == p.id
+        assert len(f"Ваш кабінет MOLODIST і Coins: molodist.store/k/{tok}") <= 70

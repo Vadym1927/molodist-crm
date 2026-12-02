@@ -590,6 +590,22 @@ def register(app, templates, version: str):
         q = request.url.query
         return RedirectResponse(cx["base"] + (f"/shop/{it['slug']}/" if it else "/shop/") + (f"?{q}" if q else ""), 301)
 
+    @app.get("/_shop/k/{tok}/", include_in_schema=False)
+    @app.get("/_shop/k/{tok}", include_in_schema=False)
+    def cab_magic(tok: str, request: Request, db: Session = Depends(db_dep)):
+        """Вхід у кабінет за посиланням з повідомлення після оплати (без коду)."""
+        cx = ctx(request, db, "/cabinet/")
+        if not _rate(request, "cabmagic", 30):
+            return RedirectResponse(cx["base"] + "/cabinet/", 303)
+        got = sc.magic_login(db, cx["s"], tok, request.headers.get("user-agent") or "") if cx["s"].get("cab_on", True) else None
+        if not got:
+            return RedirectResponse(cx["base"] + "/cabinet/", 303)
+        token, days, _acc = got
+        r = RedirectResponse(cx["base"] + "/cabinet/?t=loyalty", 303)
+        r.set_cookie(sc.COOKIE, token, max_age=days * 86400, httponly=True, samesite="lax",
+                     secure=request.url.scheme == "https" or (request.headers.get("x-forwarded-proto") == "https"))
+        return r
+
     @app.get("/_shop/review/{tok}/", response_class=HTMLResponse)
     def shop_review_page(tok: str, request: Request, db: Session = Depends(db_dep)):
         from .services import shop_reviews as rv
@@ -672,7 +688,7 @@ def register(app, templates, version: str):
     @app.get("/_shop/shop/cart/", response_class=HTMLResponse, include_in_schema=False)
     def shop_checkout(request: Request, db: Session = Depends(db_dep)):
         cx = ctx(request, db, "/checkout/")
-        if not cx["me"] and cx["s"].get("order_login", True) and cx["s"].get("cab_on", True):
+        if not cx["me"] and (cx["s"].get("order_login", True) or request.query_params.get("login")) and cx["s"].get("cab_on", True):
             cx.update(title="Вхід — оформлення замовлення — MOLODIST", desc="", noindex_page=True, private=True, tabs=sc.TABS, for_order=True,
                       ref_pre=(cx["ref_in"] or request.cookies.get(sc.REF_COOKIE) or "").upper()[:20])
             return resp(request, "shop/cab_login.html", cx)

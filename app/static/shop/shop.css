@@ -297,3 +297,5 @@ img{max-width:100%;height:auto}a{color:var(--act)}h1,h2,h3,h4{font-family:var(--
 .co .mut,.co .small,.co-s .mut{color:#4F4857}
 .co-s{color:#1E1A22}.co-s .row span{color:#3F3847}.co-s .ci{color:#1E1A22}
 .chips button{border-color:#CFC8BF;color:#2A2430;font-weight:500}
+
+.co-join{display:flex;gap:12px;align-items:center;background:var(--cream);border-radius:14px;padding:12px 16px;margin:-6px 0 16px;font-size:14px;line-height:1.45}.co-join img{flex:none}.co-join a{font-weight:600}

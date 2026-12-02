@@ -46,7 +46,7 @@ DEFAULT = {
     "cart_task_hours": 2, "cart_auto_on": False, "cart_auto_hours": 3, "cart_text": "",
     "order_msg_on": False,       # повідомлення покупцю: оплачено / відправлено (з ТТН) / скасовано
     "notify_on": False, "notify_text": "{name} знову в наявності в магазині MOLODIST: {url}",
-    "cab_on": True, "cab_sms": "{code} — код входу. MOLODIST SHOP", "cab_sms_day": 150, "cab_coin_signup": 100, "cab_coin_ref": 200,
+    "cab_on": True, "cab_invite_on": True, "cab_invite_sms": True, "cab_sms": "{code} — код входу. MOLODIST SHOP", "cab_sms_day": 150, "cab_coin_signup": 100, "cab_coin_ref": 200,
     "parts_file": "",            # локальна копія шильдика для низу сайту (files/shop_brand/…)
     "parts_paw": "", "parts_paw_file": "",   # офіційна лапка (з цифрою) — у куті фото товару
     "parts_icon": "",            # офіційний значок «Покупка Частинами» (лапка) — файл із матеріалів monobank
@@ -1058,6 +1058,17 @@ def _cust(db: Session, o: SiteOrder, event: str) -> None:
                   "arrived": "Покупцю надіслано: прибуло у відділення"}[event])
     except Exception:  # noqa: BLE001 — повідомлення покупцю не має ламати обробку замовлення
         pass
+    if event == "paid":
+        try:
+            from . import shop_cabinet as sc
+            from ..config import settings as _st
+            c = cfg(db)
+            root = c["canonical"].rstrip("/") if c.get("on") else _st.public_url.rstrip("/") + "/_shop"
+            ch = sc.cab_invite(db, c, o, root)
+            if ch:
+                log(o, f"Покупцю надіслано посилання в кабінет ({'Telegram' if ch == 'telegram' else 'SMS'})")
+        except Exception:  # noqa: BLE001
+            pass
 
 
 def _tg_send(chat: str, text: str, reply_to: int | None = None) -> tuple[bool, int | None]:

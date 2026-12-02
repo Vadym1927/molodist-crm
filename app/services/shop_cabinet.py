@@ -143,6 +143,15 @@ def verify(db: Session, c: dict, raw_phone: str, code: str, name: str = "", reme
     row.used = True
     from . import appeals as ap
     p = ap.find_patient(db, phone)
+    acc, p = _ensure(db, c, p, phone, name, ref)
+    token, days = _session(db, p.id, remember, ua)
+    db.commit()
+    return token, days, acc
+
+
+def _ensure(db: Session, c: dict, p: Patient | None, phone: str, name: str = "", ref: str = "") -> tuple[ShopAccount, Patient]:
+    """Кабінет за карткою пацієнта (новий — з коїнами за реєстрацію й запрошення)."""
+    now = datetime.utcnow()
     name = " ".join(str(name or "").split())[:120]
     if not p:
         p = Patient(full_name=name or phone, phone=phone, source="Інтернет-магазин", notes="Картку створено при реєстрації в кабінеті інтернет-магазину")
@@ -165,11 +174,68 @@ def verify(db: Session, c: dict, raw_phone: str, code: str, name: str = "", reme
             coin(db, p.id, int(c.get("cab_coin_ref") or 0), "ref_friend", f"from:{inv.patient_id}", int(c.get("coin_days") or 180), bool(c.get("coin_spend_on")))
             coin(db, inv.patient_id, int(c.get("cab_coin_ref") or 0), "ref_inviter", f"friend:{p.id}", int(c.get("coin_days") or 180), bool(c.get("coin_spend_on")))
     acc.last_login = now
+    return acc, p
+
+
+def _session(db: Session, pid: int, remember: bool = True, ua: str = "") -> tuple[str, int]:
+    now = datetime.utcnow()
     token = secrets.token_urlsafe(32)
     days = DAYS_REMEMBER if remember else DAYS_SHORT
-    db.add(ShopSession(token_hash=_h("sess", token), patient_id=p.id, created_at=now, expires_at=now + timedelta(days=days), ua=(ua or "")[:200]))
+    db.add(ShopSession(token_hash=_h("sess", token), patient_id=pid, created_at=now, expires_at=now + timedelta(days=days), ua=(ua or "")[:200]))
+    return token, days
+
+
+# ── Вхід за посиланням (без коду): надсилаємо лише на телефон покупця після оплати — кабінет створюється сам ──
+_EPOCH = datetime(2026, 1, 1)
+LINK_DAYS = 60
+
+
+def magic_token(pid: int, days: int = LINK_DAYS) -> str:
+    exp = (datetime.utcnow() - _EPOCH).days + days
+    return f"{pid}.{exp}.{_h('magic', str(pid), str(exp))[:12]}"
+
+
+def magic_login(db: Session, c: dict, tok: str, ua: str = "") -> tuple[str, int, ShopAccount] | None:
+    m = re.fullmatch(r"(\d{1,9})\.(\d{1,5})\.([0-9a-f]{12})", str(tok or ""))
+    if not m:
+        return None
+    pid, exp, sig = int(m[1]), int(m[2]), m[3]
+    if not hmac.compare_digest(sig, _h("magic", str(pid), str(exp))[:12]) or (datetime.utcnow() - _EPOCH).days > exp:
+        return None
+    p = db.get(Patient, pid)
+    if not p or not p.phone:
+        return None
+    acc, p = _ensure(db, c, p, p.phone)
+    token, days = _session(db, p.id, True, ua)
     db.commit()
     return token, days, acc
+
+
+def cab_invite(db: Session, c: dict, o: SiteOrder, site_root: str) -> str:
+    """Після оплати замовлення гостя: посилання в кабінет (Telegram → SMS в 1 сегмент). Раз на покупця."""
+    if not c.get("cab_invite_on", True) or not c.get("cab_on", True) or not o.patient_id or not o.phone:
+        return ""
+    raw = dict(o.raw or {})
+    if raw.get("cab_invite"):
+        return ""
+    acc = db.scalars(select(ShopAccount).where(ShopAccount.patient_id == o.patient_id)).first()
+    if acc and acc.last_login:
+        return ""
+    url = f"{site_root.split('://', 1)[-1].rstrip('/')}/k/{magic_token(o.patient_id)}"
+    bonus = int(c.get("cab_coin_signup") or 0) if not acc else 0
+    tg = (f"Дякуємо за покупку! Ваш кабінет MOLODIST — замовлення, адреси доставки й MOLODIST Coins"
+          + (f" (+{bonus} за вхід)" if bonus else "") + f": https://{url}")
+    sms = f"Ваш кабінет MOLODIST і Coins: {url}"
+    try:
+        ch = _deliver(db, _phone(o.phone), tg, "🎁 ", sms=sms, sms_ok=bool(c.get("cab_invite_sms", True)))
+    except CabError:
+        return ""
+    if ch in ("telegram", "sms"):
+        raw["cab_invite"] = ch
+        o.raw = raw
+        db.flush()
+        return ch
+    return ""
 
 
 def me(db: Session, token: str | None) -> tuple[ShopAccount, Patient] | None:
