@@ -1481,3 +1481,11 @@ def test_shipped_unsold_reserves():
         assert sf.shipped_unsold(db)[987654] == 2
         o.raw = {"ttn": "20450000000000", "sale_id": 5}; db.commit()
         assert 987654 not in sf.shipped_unsold(db)
+
+
+def test_site_price_override():
+    from app.services import shop_front as sf
+    p = Product(name="Med8 X", price=4300, site_info={"slug": "med8-x", "price_site": 3950})
+    assert sf._price(p) == 3950
+    p.site_info = {"slug": "med8-x"}
+    assert sf._price(p) == 4300

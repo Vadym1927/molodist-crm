@@ -5557,6 +5557,15 @@ async def product_site_save(pid: int, request: Request, user: User = Depends(req
         from .services import shop_front as _sf0
         si["slug"] = _sf0.new_product_slug(db, p, si.get("title") or p.name)
         si.setdefault("title", p.name)
+    if f.get("price_site") is not None:                       # ціна інтернет-магазину; порожньо — як у клініці
+        try:
+            ps_ = float(str(f.get("price_site") or 0).replace(",", ".").replace(" ", ""))
+        except ValueError:
+            ps_ = 0
+        if ps_ > 0:
+            si["price_site"] = round(ps_, 2)
+        else:
+            si.pop("price_site", None)
     try:
         pct = float(str(f.get("sale_pct") or 0).replace(",", "."))
     except ValueError:

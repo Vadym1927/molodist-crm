@@ -327,6 +327,8 @@ def crawl(db: Session, http: httpx.Client | None = None, job=None) -> dict:
 # ---------------- каталог ----------------
 def _price(p: Product) -> float:
     si = p.site_info or {}
+    if float(si.get("price_site") or 0) > 0:               # окрема ціна інтернет-магазину (у клініці/касі — своя, p.price)
+        return float(si["price_site"])
     return float(p.price_manual or p.price or si.get("price") or 0)
 
 
