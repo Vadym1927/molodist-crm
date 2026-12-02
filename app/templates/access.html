@@ -90,13 +90,18 @@ curl -H "X-API-Key: mcrm_…" -H "Content-Type: application/json" -X POST {{ req
        "items":[{"kind":"procedure","name":"IPL-терапія обличчя","qty":4,"unit_price":3900}]}'</pre></div>
 
 {% elif tab=='audit' %}
+<form method="get" class="row" style="gap:8px;margin-bottom:10px;flex-wrap:wrap">
+  <input name="q" value="{{ q }}" placeholder="Пошук: дія, документ, пацієнт, сума…" style="flex:1;min-width:220px">
+  <select name="who"><option value="">Усі користувачі</option>{% for u in users %}<option value="{{ u.id }}" {{ 'selected' if who==u.id|string }}>{{ u.name }}</option>{% endfor %}</select>
+  <button class="btn ghost">Знайти</button>
+</form>
 <div class="card" style="overflow:auto"><table class="small">
-  <thead><tr><th>Коли</th><th>Хто</th><th>Дія</th><th>Обʼєкт</th><th>Деталі</th></tr></thead><tbody>
-  {% for e in log %}<tr><td>{{ e.at|local|dt('%d.%m.%y %H:%M') }}</td>
+  <thead><tr><th>Коли</th><th>Хто</th><th>Що зроблено</th><th>Обʼєкт</th><th>Деталі</th></tr></thead><tbody>
+  {% for r in log %}{% set e = r.e %}<tr><td style="white-space:nowrap">{{ e.at|local|dt('%d.%m.%y %H:%M') }}</td>
     <td>{{ e.user.name if e.user else ('API: ' ~ e.api_key.name if e.api_key else 'система') }}</td>
-    <td><code>{{ e.action }}</code></td>
-    <td>{% if e.entity=='plan' or e.entity=='patient' %}{{ e.entity }} #{{ e.entity_id }}{% else %}{{ e.entity or '' }}{% endif %}</td>
-    <td class="muted" style="max-width:420px;word-break:break-word">{{ e.details|tojson if e.details else '' }}</td></tr>
+    <td><b>{{ r.txt }}</b><div class="muted" style="font-size:11px"><code>{{ e.action }}</code></div></td>
+    <td>{% if r.url %}<a href="{{ r.url }}">{{ r.ent }}</a>{% else %}{{ r.ent }}{% endif %}</td>
+    <td style="max-width:460px;word-break:break-word">{% for k, v in r.det %}<div>{% if k %}<span class="muted">{{ k }}:</span> {% endif %}{{ v }}</div>{% endfor %}</td></tr>
   {% else %}<tr><td colspan="5" class="muted">Порожньо</td></tr>{% endfor %}</tbody></table></div>
 {% endif %}
 {% endblock %}

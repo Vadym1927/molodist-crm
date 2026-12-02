@@ -3976,8 +3976,24 @@ def hook_test(hid: int, user: User = Depends(require("api")), db: Session = Depe
 
 @app.get("/access/audit", response_class=HTMLResponse)
 def access_audit(request: Request, user: User = Depends(require("audit")), db: Session = Depends(db_dep)):
-    return render(request, "access.html", tab="audit",
-                  log=db.scalars(select(AuditLog).order_by(AuditLog.at.desc()).limit(300)).all())
+    from .services import audit_view as av
+    q = (request.query_params.get("q") or "").strip().lower()
+    who = request.query_params.get("who") or ""
+    stmt = select(AuditLog).order_by(AuditLog.at.desc())
+    if who.isdigit():
+        stmt = stmt.where(AuditLog.user_id == int(who))
+    rows = []
+    for e in db.scalars(stmt.limit(3000 if q else 400)):
+        txt = av.describe(e.action, AUDIT_WORDS)
+        det = av.details(e.details)
+        ent, url = av.entity(e)
+        if q and q not in (txt + " " + e.action + " " + ent + " " + " ".join(f"{a} {b}" for a, b in det)).lower():
+            continue
+        rows.append({"e": e, "txt": txt, "det": det, "ent": ent, "url": url})
+        if len(rows) >= 400:
+            break
+    users = db.scalars(select(User).order_by(User.name)).all()
+    return render(request, "access.html", tab="audit", log=rows, q=q, who=who, users=users)
 
 
 @app.get("/api/openapi.json", include_in_schema=False)
