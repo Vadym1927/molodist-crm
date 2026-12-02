@@ -222,10 +222,30 @@ def _move(db, doc, ln, wh, qty, kind, note=None, cache=None):
     return parts
 
 
-def post(db: Session, doc: StockDoc, allow_negative: bool = True) -> None:
+def duplicate_of(db: Session, doc: StockDoc) -> StockDoc | None:
+    """Та сама поставка вже проведена: той самий постачальник і № накладної, ті самі товари й кількості."""
+    if doc.kind != "supply" or not (doc.ext_no or "").strip():
+        return None
+    mine = sorted((ln.product_id, round(float(ln.qty or 0), 3)) for ln in doc.lines if ln.qty)
+    if not mine:
+        return None
+    for d in db.scalars(select(StockDoc).where(StockDoc.kind == "supply", StockDoc.status == "posted", StockDoc.id != doc.id,
+                                               StockDoc.ext_no == doc.ext_no)):
+        if (d.supplier or "").strip().lower() != (doc.supplier or "").strip().lower():
+            continue
+        if sorted((ln.product_id, round(float(ln.qty or 0), 3)) for ln in d.lines if ln.qty) == mine:
+            return d
+    return None
+
+
+def post(db: Session, doc: StockDoc, allow_negative: bool = True, force: bool = False) -> None:
     """Провести документ: створити рухи. Поставка також створює закупівлі (сер./остання ціна, термін)."""
     if doc.status not in ("draft", "sent"):
         raise StockError("Документ уже проведено або скасовано")
+    dup = None if force else duplicate_of(db, doc)
+    if dup:
+        raise StockError(f"Схоже на дубль: така сама поставка за накладною №{doc.ext_no} вже проведена — {dup.number}. "
+                         "Якщо це справді окрема поставка, поставте галочку «Це не дубль» і проведіть ще раз")
     if doc.kind == "order":
         raise StockError("Замовлення не проводиться — прийміть його як поставку")
     lines = [ln for ln in doc.lines if ln.qty or doc.kind == "inventory"]

@@ -104,6 +104,7 @@
     {% if d.status in ('draft','sent') %}<button class="btn" name="action" value="receive" onclick="return confirm('Створити поставку з цього замовлення?')">Отримано → створити поставку</button>{% endif %}
   {% elif editable and d.kind != 'opening' %}
     <button class="btn" name="action" value="post" onclick="return confirm('Провести документ? Залишки зміняться.')">Провести</button>
+    {% if 'дубль' in (request.query_params.get('err') or '') %}<label class="small" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" name="force_dup" value="1"> Це не дубль</label>{% endif %}
   {% endif %}
   {% if d.kind != 'opening' and not d.archived_at %}<button type="button" class="btn ghost" onclick="ddOpen({{ d.id }}, '{{ d.number }}', '{{ d.status }}')">Видалити</button>{% endif %}
   {% if d.status == 'posted' and d.kind not in ('opening', 'order') %}<button class="btn secondary" name="action" value="reopen" onclick="return confirm('Повернути документ у чернетку, щоб виправити кількість чи ціну? Рухи по складу тимчасово приберуться — після виправлення проведіть знову.')">Виправити</button>{% endif %}

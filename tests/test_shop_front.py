@@ -1430,3 +1430,21 @@ def test_order_switch_to_cod_and_np_receipt_marks_paid():
                 assert o.paid and o.status == "Отримано"
         finally:
             np_track._codes = orig
+
+
+def test_supply_duplicate_guard():
+    from app.models import StockDoc, StockDocLine
+    from app.services import stock as st
+    with SessionLocal() as db:
+        p = Product(name="Dup Lotion", name_norm="dup lotion", price=1750); db.add(p); db.commit()
+        def mk():
+            d = StockDoc(kind="supply", status="draft", number=f"T-{p.id}-{__import__('random').randint(1,10**9)}", supplier="Regenera", ext_no="80381", wh_to="vitrina",
+                         doc_date=__import__("datetime").date.today(), created_at=__import__("datetime").datetime.now())
+            d.lines.append(StockDocLine(product_id=p.id, qty=2, unit_cost=1000)); db.add(d); db.commit(); return d
+        a = mk(); st.post(db, a); db.commit()
+        b = mk()
+        import pytest
+        with pytest.raises(st.StockError):
+            st.post(db, b)
+        st.post(db, b, force=True)
+        assert b.status == "posted"

@@ -7726,7 +7726,7 @@ async def stock_doc_save(did: int, request: Request, user: User = Depends(requir
             audit(db, "stock.edit", "stock_doc", doc.id, user=user, changes=changes)
     try:
         if action == "post":
-            st.post(db, doc)
+            st.post(db, doc, force=bool(f.get("force_dup")))
             audit(db, "stock.post", "stock_doc", doc.id, user=user, kind=doc.kind)
             return RedirectResponse(f"/stock/docs/{did}?msg=Проведено", 303)
         if action == "send" and doc.kind == "order":
