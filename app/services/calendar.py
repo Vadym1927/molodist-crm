@@ -48,16 +48,25 @@ class Event:
         return max(15, int((self.ends - self.when).total_seconds() // 60)) if self.ends else 60
 
 
+def own_only(db: Session, user: User) -> bool:
+    """Лікар бачить у календарі лише своє; головний лікар — усі записи медичного простору."""
+    if user.role != "doctor":
+        return False
+    from . import tg_notify as _tn
+    return not (user.doctor_id and _tn.is_chief(db, user.doctor_id))
+
+
 def events(db: Session, user: User, start: date, days: int = 7, doctor_id: int | None = None) -> dict[date, list[Event]]:
+    lim = own_only(db, user)
     end = start + timedelta(days=days)
     s_dt, e_dt = datetime.combine(start, datetime.min.time()), datetime.combine(end, datetime.min.time())
     out: dict[date, list[Event]] = {start + timedelta(days=i): [] for i in range(days)}
-    doc_name = user.doctor.name if user.role == "doctor" and user.doctor else None
+    doc_name = user.doctor.name if lim and user.doctor else None
     doc_pids = set()
-    if user.role == "doctor" and user.doctor_id:
+    if lim and user.doctor_id:
         doc_pids = {p.id for p in db.scalars(select(Patient).where(Patient.doctor_id == user.doctor_id))}
 
-    statuses = all_statuses(db, doctor_id=user.doctor_id if user.role == "doctor" else None)
+    statuses = all_statuses(db, doctor_id=user.doctor_id if lim else None)
     plan_visit_ids = set()
     plan_patients = {ps.plan.patient_id for ps in statuses if ps.plan.status == "active"}
 
@@ -90,7 +99,7 @@ def events(db: Session, user: User, start: date, days: int = 7, doctor_id: int |
         Appointment.cb_record_id.is_not(None), Appointment.start >= s_dt - timedelta(days=60)))}
     appt_days = {(a.patient_id, a.start.date()) for a in appts if a.cb_record_id}      # історія CleverBox уже як записи CRM
     for a in appts:
-        if user.role == "doctor" and a.doctor_id != user.doctor_id and a.patient_id not in doc_pids:
+        if lim and a.doctor_id != user.doctor_id and a.patient_id not in doc_pids:
             continue
         if doctor_id and a.doctor_id != doctor_id:
             continue
@@ -111,7 +120,7 @@ def events(db: Session, user: User, start: date, days: int = 7, doctor_id: int |
             continue                     # візит уже перенесено з історії CleverBox у записи CRM
         if v.source == "cb_service_sale" and (v.patient_id, v.starts_at.date()) in cal_days:
             continue                     # той самий візит уже є як запис календаря
-        if user.role == "doctor" and not (v.patient_id in doc_pids or
+        if lim and not (v.patient_id in doc_pids or
                                           (doc_name and v.master_name and norm(doc_name) in norm(v.master_name))):
             continue
         doc = idx.find(v.master_name)
@@ -160,7 +169,7 @@ def events(db: Session, user: User, start: date, days: int = 7, doctor_id: int |
                                          None, t.patient_id, all_day=True))
     from ..models import TimeBlock                  # заблокований час
     for tb in db.scalars(select(TimeBlock).where(TimeBlock.start >= s_dt, TimeBlock.start < e_dt)):
-        if (doctor_id and tb.doctor_id != doctor_id) or (user.role == "doctor" and tb.doctor_id != user.doctor_id):
+        if (doctor_id and tb.doctor_id != doctor_id) or (lim and tb.doctor_id != user.doctor_id):
             continue
         if tb.start.date() in out:
             out[tb.start.date()].append(Event("block", tb.start, tb.title, None, None, doctor_id=tb.doctor_id, ends=tb.end, block_id=tb.id))
@@ -314,7 +323,7 @@ def month_summary(db: Session, user: User, first: date, doctor_id: int | None = 
         Visit.starts_at < datetime.combine(end + timedelta(days=1), datetime.min.time()),
         Visit.status.in_(("booked", "attended")), Visit.source != "cb_service_sale")
     doc_pids = None
-    if user.role == "doctor" and user.doctor_id:
+    if own_only(db, user) and user.doctor_id:
         doc_pids = {p.id for p in db.scalars(select(Patient).where(Patient.doctor_id == user.doctor_id))}
     seen = set()
     for at, master, pid in db.execute(q):

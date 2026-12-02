@@ -4094,6 +4094,8 @@ def data_coverage(request: Request, user: User = Depends(require("migrate")), db
 
 @app.get("/data", response_class=HTMLResponse)
 def data_page(request: Request, user: User = Depends(require("export_reports")), db: Session = Depends(db_dep)):
+    if user.role == "doctor":                          # лікарям налаштування й синхронізація не потрібні
+        return RedirectResponse("/", 303)
     last = db.get(SyncState, "last_migration")
     cb_success = db.get(SyncState, "cleverbox_last_success")
     cb_error = db.get(SyncState, "cleverbox_last_error")
@@ -8484,6 +8486,8 @@ async def tg_notify_save(request: Request, user: User = Depends(require("users")
 @app.get("/settings", response_class=HTMLResponse)
 def settings_page(request: Request, user: User = Depends(current_user), db: Session = Depends(db_dep)):
     """Налаштування: усе в одному місці, блоками як у CleverBox. Що є в CRM — відкривається тут, решта — у CleverBox."""
+    if user.role == "doctor":                          # лікарям налаштування й синхронізація не потрібні
+        return RedirectResponse("/", 303)
     from .integrations import monobank, checkbox as chb, shop_express
     from .services import invoice_ai
     st_ = {}
