@@ -138,6 +138,15 @@ def finops_topups(db: Session, c: dict | None = None) -> int:
     since = date.today() - timedelta(days=120)
     have = {t.ref for t in db.scalars(select(AdsTopup).where(AdsTopup.source == SRC, AdsTopup.ref.like("finop:%")))}
     storned = set(db.scalars(select(FinOp.storno_of).where(FinOp.storno_of.is_not(None), FinOp.deleted_at.is_(None))))
+    for t in db.scalars(select(AdsTopup).where(AdsTopup.source == SRC, AdsTopup.ref.like("finop:%"))).all():
+        try:
+            oid = int(t.ref.split(":", 1)[1])
+        except ValueError:
+            continue
+        op = db.get(FinOp, oid)
+        if op is None or op.deleted_at or oid in storned:     # операцію видалили чи сторнували → поповнення теж знімаємо
+            db.delete(t)
+            have.discard(t.ref)
     n = 0
     for op in db.scalars(select(FinOp).where(FinOp.kind == "expense", FinOp.day >= since, FinOp.deleted_at.is_(None), FinOp.storno_of.is_(None))):
         text = f"{op.category or ''} {op.comment or ''}".lower()
