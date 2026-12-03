@@ -274,7 +274,11 @@ async def job_supplier_stock():
     def _run():
         from .services import alerts as _al, supplier_stock as ss
         with SessionLocal() as db:
-            msg = ss.text(ss.run(db))
+            rep = ss.run(db)
+            msg = ss.text(rep) if rep.get("ok") else None     # сайт не пустив сервер — звірку робить браузер (POST /products/supplier-stock)
+            if not msg and ss.stale(db, 36):
+                msg = ("<b>Наявність у постачальника</b>\nЗвірки не було понад 36 год: сайт постачальника не пускає сервер, "
+                       "а щоденна перевірка з браузера не надходила. «Під замовлення» не оновлюється — перевірте вручну.")
         if msg:
             _al.send(msg)
     try:
@@ -5843,6 +5847,15 @@ async def product_import_supplier(request: Request, user: User = Depends(require
     from .services import supplier_import as si_
     f = await request.form()
     urls = [u for u in re.split(r"\s+", str(f.get("urls") or "")) if u.startswith(("http://", "https://"))][:40]
+    pages: dict = {}
+    if f.get("items"):                                     # готові дані сторінок (зібрані в браузері): [{url,title,price,sku,desc}]
+        try:
+            for it in json.loads(str(f.get("items")))[:40]:
+                if str(it.get("url") or "").startswith(("http://", "https://")):
+                    pages[it["url"]] = it
+        except (ValueError, AttributeError, TypeError):
+            pages = {}
+        urls = list(pages)
     try:
         pct = float(str(f.get("sale_pct") or 0).replace(",", "."))
     except ValueError:
@@ -5852,7 +5865,7 @@ async def product_import_supplier(request: Request, user: User = Depends(require
         try:
             p = si_.create(db, u, brand=str(f.get("brand") or "").strip()[:120], cats={str(x) for x in f.getlist("cat")},
                            sale_pct=pct, sale_until=str(f.get("sale_until") or ""), push=bool(f.get("push")),
-                           supplier=str(f.get("supplier") or "").strip()[:200], user_id=user.id)
+                           supplier=str(f.get("supplier") or "").strip()[:200], user_id=user.id, page=pages.get(u))
             ok.append(p.id)
         except (si_.ImportError_, httpx.HTTPError) as e:
             db.rollback()
@@ -5861,6 +5874,19 @@ async def product_import_supplier(request: Request, user: User = Depends(require
     if f.get("json"):
         return JSONResponse({"ok": ok, "bad": bad})
     return RedirectResponse(_with_msg("/products?tab=care&wh=vitrina", f"Заведено товарів: {len(ok)}" + (f"; не вдалося: {len(bad)} — " + " | ".join(bad)[:300] if bad else ""), bool(bad)), 303)
+
+
+@app.post("/products/supplier-stock")
+async def products_supplier_stock(request: Request, user: User = Depends(require("products")), db: Session = Depends(db_dep)):
+    """Наявність у постачальника, зібрана в браузері: {"status": {url: InStock|OutOfStock}} → «під замовлення»; звіт власнику при змінах."""
+    from .services import alerts as _al, supplier_stock as ss
+    js = await request.json()
+    rep = ss.apply(db, {str(k): str(v) for k, v in (js.get("status") or {}).items()})
+    msg = ss.text(rep)
+    if msg:
+        _al.send(msg)
+    audit(db, "product.supplier_stock", user=user, ok=rep["ok"], on=len(rep["on"]), off=len(rep["off"]))
+    return JSONResponse({k: rep[k] for k in ("ok", "on", "off", "failed")})
 
 
 @app.post("/products/new")

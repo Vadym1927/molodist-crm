@@ -48,3 +48,17 @@ def test_supplier_url_from_product_card():
         rep = ss.run(db, http=_client(), pause=0)
         db.expire_all()
         assert db.get(Product, p.id).site_info.get("backorder") is True and rep["on"] == ["Define"]
+
+
+def test_apply_from_browser_and_stale():
+    with SessionLocal() as db:
+        a = Product(name="Hydroclenz", name_norm="hydroclenz", site_info={"slug": "h", "supplier_url": "https://x.ua/h/"})
+        b = Product(name="Saturate", name_norm="saturate", site_info={"slug": "s", "supplier_url": "https://x.ua/s/", "backorder": True})
+        db.add_all([a, b]); db.commit()
+        ss.save(db, {"on": True, "items": {}})
+        assert ss.stale(db)
+        rep = ss.apply(db, {"https://x.ua/h": "InStock", "https://x.ua/s/": "OutOfStock", "https://x.ua/zzz/": "InStock"})
+        db.expire_all()
+        assert db.get(Product, a.id).site_info["backorder"] is True and "backorder" not in db.get(Product, b.id).site_info
+        assert rep["ok"] == 2 and rep["on"] == ["Hydroclenz"] and rep["off"] == ["Saturate"]
+        assert not ss.stale(db)

@@ -33,3 +33,11 @@ def test_import_from_supplier_page():
             raise AssertionError("дубль")
         except si.ImportError_:
             pass
+
+
+def test_import_with_browser_data():
+    with SessionLocal() as db:
+        p = si.create(db, "https://mediceuticals.com.ua/numinox/", brand="Mediceuticals", cats=set(),
+                      page={"title": "Numinox 125 мл", "price": 2005, "sku": "51005", "desc": "<p>Спрей</p>"},
+                      http=httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(500))))
+        assert p.price_manual == 2005 and p.site_info["supplier_url"].endswith("/numinox/") and p.site_info["backorder"]

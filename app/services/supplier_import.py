@@ -46,7 +46,7 @@ def read(html: str, url: str) -> dict:
 
 
 def create(db: Session, url: str, *, brand: str, cats: set[str], sale_pct: float = 0, sale_until: str = "", push: bool = False, supplier: str = "",
-           user_id: int | None = None, http: httpx.Client | None = None) -> Product:
+           user_id: int | None = None, http: httpx.Client | None = None, page: dict | None = None) -> Product:
     from . import ingest
     from . import shop_front as sf
     from .product_files import photo_link
@@ -55,10 +55,16 @@ def create(db: Session, url: str, *, brand: str, cats: set[str], sale_pct: float
         if (p0.site_info or {}).get("supplier_url") == url:
             raise ImportError_(f"товар з цієї сторінки вже є: #{p0.id}")
     http = http or httpx.Client(timeout=30, follow_redirects=True, headers={"User-Agent": UA, "Accept-Language": "uk"})
-    r = http.get(url)
-    if r.status_code != 200:
-        raise ImportError_(f"сторінка відповіла {r.status_code}")
-    d = read(r.text, url)
+    if page:                                  # дані сторінки зібрав браузер власника (сервер сайт постачальника не пускає)
+        d = {"title": str(page.get("title") or "").strip()[:300], "price": float(page.get("price") or 0), "sku": str(page.get("sku") or "")[:100],
+             "img": "", "desc": str(page.get("desc") or "")[:30000]}
+        if not d["title"] or not d["price"]:
+            raise ImportError_("немає назви або ціни")
+    else:
+        r = http.get(url)
+        if r.status_code != 200:
+            raise ImportError_(f"сторінка відповіла {r.status_code}")
+        d = read(r.text, url)
     p = Product(name=d["title"], name_norm=norm(d["title"]), warehouse="vitrina", active=True, for_sale=True, brand=brand or None,
                 sku=d["sku"] or None, price_manual=d["price"], unit="шт.", supplier=supplier or None)
     db.add(p)

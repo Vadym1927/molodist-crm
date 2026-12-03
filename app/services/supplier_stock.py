@@ -133,8 +133,59 @@ def run(db: Session, http: httpx.Client | None = None, pause: float = 1.5) -> di
         p.site_info = si
         db.commit()
     c["last"] = {k: rep[k] for k in ("at", "ok", "failed", "on", "off", "status")}
+    if rep["ok"]:
+        c["last_ok"] = rep["at"]
     save(db, c)
     return rep
+
+
+def apply(db: Session, statuses: dict[str, str], source: str = "browser") -> dict:
+    """Наявність, зібрана не сервером (браузер власника проходить перевірку сайту на бота як звичайний відвідувач):
+    {сторінка постачальника: InStock|OutOfStock|…} → «під замовлення» так само, як у run()."""
+    c = cfg(db)
+    rep = {"ok": 0, "failed": [], "on": [], "off": [], "at": datetime.now().isoformat(timespec="minutes"), "status": {}, "source": source}
+    by_url: dict[str, list[str]] = {}
+    for k, u in items(db, c).items():
+        by_url.setdefault(u.rstrip("/"), []).append(k)
+    for u, av in (statuses or {}).items():
+        for k in by_url.get(str(u).rstrip("/"), []):
+            p = db.get(Product, int(k))
+            if not p:
+                continue
+            name = ((p.site_info or {}).get("title") or p.name or "")[:80]
+            if av not in IN and av not in ("OutOfStock", "Discontinued", "SoldOut"):
+                rep["failed"].append(name)
+                continue
+            rep["ok"] += 1
+            rep["status"][k] = {"av": av}
+            si = dict(p.site_info or {})
+            want = av in IN
+            if want == bool(si.get("backorder")):
+                continue
+            if want:
+                si["backorder"] = True
+                rep["on"].append(name)
+            else:
+                si.pop("backorder", None)
+                rep["off"].append(name)
+            p.site_info = si
+            db.commit()
+    c["last"] = {k: rep[k] for k in ("at", "ok", "failed", "on", "off", "status", "source")}
+    if rep["ok"]:
+        c["last_ok"] = rep["at"]
+    save(db, c)
+    return rep
+
+
+def stale(db: Session, hours: int = 36) -> bool:
+    """Звірки наявності не було довше за hours (ні з сервера, ні з браузера)."""
+    lo = cfg(db).get("last_ok")
+    if not lo:
+        return True
+    try:
+        return (datetime.now() - datetime.fromisoformat(lo)).total_seconds() > hours * 3600
+    except ValueError:
+        return True
 
 
 def text(rep: dict) -> str | None:
