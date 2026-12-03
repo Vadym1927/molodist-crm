@@ -808,7 +808,10 @@ MOLES = {
     "slug": "vydalennia-rodymok",                     # та сама адреса, що й у старої сторінки — SEO не губиться
     "key": "moles",
     "topic": "Видалення новоутворень",
-    "order": ["lhero", "facts", "pain", "about", "process", "procs", "consult", "ldoctor", "reviews", "booking", "insta", "faq", "contacts"],
+    "order": ["lhero", "facts", "pain", "about", "reel", "process", "procs", "consult", "ldoctor", "reviews", "booking", "insta", "faq", "contacts"],
+    "reel_tx": {"eyebrow": "Історія пацієнтки", "title": "Щорічний огляд родимок",
+                "text": "Пацієнтка поділилася своїм досвідом огляду й видалення новоутворень у MOLODIST — і нагадує, чому шкіру варто перевіряти щороку.",
+                "ratio": "9/16"},
     "seo": {"title": "Видалення родимок і папілом у Києві — дерматоскопія | MOLODIST",
             "desc": "Огляд родимок під дерматоскопом і видалення папілом, кератом, фібром та родимок у лікаря-дерматовенеролога, "
                     "дерматохірурга Софії Сирової. Місцева анестезія, гістологія за показами. Ціни.",
