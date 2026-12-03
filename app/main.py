@@ -10509,6 +10509,18 @@ def site_tilda_asset(folder: str, path: str):
     return FileResponse(f, headers={"Cache-Control": "public, max-age=604800"})
 
 
+@app.get("/settings/site/ig-reel-url")
+def settings_site_ig_reel_url(topic: str, v: str, p: str = "", u: str = "", user: User = Depends(require("users")), db: Session = Depends(db_dep)):
+    """Рілс з CDN Instagram за прямим посиланням (для спільних публікацій, яких немає в API акаунта MOLODIST)."""
+    from .services import site_ig_assets as sia
+    try:
+        r = sia.set_reel_url(db, topic, v, p, u)
+    except ValueError as e:
+        return RedirectResponse(_with_msg("/settings/site#ig", f"Рілс: {e}", True), 303)
+    audit(db, "site.ig_reel_url", user=user, topic=topic, file=r["reel"]["file"])
+    return RedirectResponse(_with_msg("/settings/site#ig", f"Рілс збережено: {r['reel']['file']}"), 303)
+
+
 @app.post("/settings/site/ig-assets")
 async def settings_site_ig_assets(request: Request, user: User = Depends(require("users")), db: Session = Depends(db_dep)):
     """Забрати з Instagram рілс і фото «до / після» для сторінки акне; або сховати / показати окреме фото."""

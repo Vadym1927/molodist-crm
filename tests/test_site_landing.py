@@ -277,3 +277,12 @@ def test_free_section_home_and_hub():
         t = cl.get("/_site/proto/a").text
         assert 'id="bezkoshtovno"' in t and "/molodist-360/" in t and "Тест «Молодість 360»" in t
         assert 'data-tool="hads"' in t and 'data-tool="bmi"' in t and "tools.js" in t
+
+
+def test_ig_reel_url_only_instagram_cdn():
+    from app.services import site_ig_assets as sia
+    assert sia._cdn_ok("https://scontent-iev1-1.cdninstagram.com/o1/v/x.mp4")
+    assert sia._cdn_ok("https://video.xx.fbcdn.net/v/x.mp4")
+    assert not sia._cdn_ok("https://evil.com/x.mp4")
+    assert not sia._cdn_ok("http://scontent.cdninstagram.com/x.mp4")
+    assert not sia._cdn_ok("https://cdninstagram.com.evil.com/x.mp4")

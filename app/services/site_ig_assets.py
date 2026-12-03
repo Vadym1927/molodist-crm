@@ -163,6 +163,41 @@ def _video(http, url: str, path: Path) -> bool:
     return path.stat().st_size > 10_000
 
 
+def _cdn_ok(url: str) -> bool:
+    from urllib.parse import urlparse
+    u = urlparse(url or "")
+    h = (u.hostname or "").lower()
+    return u.scheme == "https" and (h.endswith(".cdninstagram.com") or h.endswith(".fbcdn.net"))
+
+
+def set_reel_url(db: Session, topic: str, video_url: str, poster_url: str = "", permalink: str = "", http=None) -> dict:
+    """Рілс, який API не віддає (спільна публікація з акаунта лікаря): власник відкриває рілс в Instagram,
+    і ми забираємо відео й обкладинку з CDN Instagram за прямими посиланнями."""
+    if topic not in TOPICS or not _cdn_ok(video_url) or (poster_url and not _cdn_ok(poster_url)):
+        raise ValueError("посилання не з Instagram")
+    code = (re.search(r"/(?:reel|reels|p)/([A-Za-z0-9_-]{5,40})", permalink or "") or [None, ""])[1]
+    mid = re.sub(r"[^A-Za-z0-9]", "", code)[:30] or datetime.utcnow().strftime("%Y%m%d%H%M%S")
+    http = http or httpx.Client(timeout=120, follow_redirects=True)
+    d = folder()
+    v, p = d / f"{topic}-reel-{mid.lower()}.mp4", d / f"{topic}-reel-{mid.lower()}.jpg"
+    if not _video(http, video_url, v):
+        v.unlink(missing_ok=True)
+        raise ValueError("не вдалося завантажити відео")
+    if poster_url:
+        try:
+            _img(http, poster_url, p)
+        except Exception:  # noqa: BLE001
+            pass
+    st = state(db)
+    cur = st.get(topic) or {}
+    cur["reel"] = {"file": v.name, "poster": p.name if p.is_file() else "", "url": f"https://www.instagram.com/reel/{code}/" if code else "",
+                   "caption": "", "date": datetime.utcnow().strftime("%Y-%m-%d")}
+    cur["error"] = ""
+    st[topic] = cur
+    _save(db, st)
+    return cur
+
+
 def refresh(db: Session, topic: str = "akne", http=None) -> dict:
     """Знайти й зберегти рілс і фото «до / після» для сторінки (topic). Повертає новий стан."""
     global DISCOVER_ERR
