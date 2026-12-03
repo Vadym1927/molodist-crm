@@ -14028,7 +14028,7 @@ async def paycal_item_act(iid: int, act: str, request: Request, user: User = Dep
         msg = f"Оплачено: {it.name}" + (f" · CRM-{op.id}" if op else "")
     elif act == "skip":
         it.status = "skipped"
-        msg = f"Пропущено: {it.name}"
+        msg = f"Прибрано з цього місяця: {it.name}"
     elif act == "reopen":
         _pc.release_dead(db, it.finop_id) if it.finop_id else None      # операцію вже видалено / сторновано — платіж вільний
         db.refresh(it)

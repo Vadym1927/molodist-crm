@@ -102,7 +102,7 @@ dialog.cs-d{border:0;border-radius:22px;padding:0;box-shadow:0 30px 80px -30px r
       {% if i.status == 'planned' %}<form method="post" action="/finance/calendar/item/{{ i.id }}/approve"><button class="btn ghost" title="Дозволити оплату">✓ Погодити</button></form>{% endif %}
       {% if i.status in ('planned', 'approved') %}<button class="btn" onclick="payDlg({{ i.id }}, {{ i.amount or 0 }}, '{{ (i.cashbox or '')|e }}', '{{ i.name|e }}')">Оплачено</button>
         <button class="btn ghost" title="Змінити назву, суму, дату" onclick="editDlg({{ i.id }}, {{ i.amount or 0 }}, '{{ i.due.isoformat() }}', '{{ (i.note or '')|e }}', '{{ i.name|e }}', false)">✎</button>
-        <form method="post" action="/finance/calendar/item/{{ i.id }}/skip" onsubmit="return confirm('Пропустити цей платіж у цьому місяці?')"><button class="btn ghost" title="Пропустити">✕</button></form>{% endif %}
+        <form method="post" action="/finance/calendar/item/{{ i.id }}/skip" onsubmit="return confirm('Прибрати цей платіж зі списку в цьому місяці? Наступного місяця він зʼявиться знову.')"><button class="btn ghost" title="Прибрати з цього місяця (наступного місяця зʼявиться знову)">✕</button></form>{% endif %}
       <button class="btn ghost" title="Зробити копію (інша дата, назва, сума)" onclick="editDlg({{ i.id }}, {{ i.amount or i.amount_fact or 0 }}, '{{ i.due.isoformat() }}', '{{ (i.note or '')|e }}', '{{ i.name|e }}', true)">⧉</button>
       {% if i.status in ('paid', 'skipped') and not (i.ref and i.ref.startswith('payreq:')) %}<form method="post" action="/finance/calendar/item/{{ i.id }}/reopen"><button class="btn ghost" title="Повернути в план">↺</button></form>{% endif %}
     </div></td></tr>
@@ -120,7 +120,9 @@ dialog.cs-d{border:0;border-radius:22px;padding:0;box-shadow:0 30px 80px -30px r
         <span class="mini">{% if w.shifts %}кас закрито {{ w.shifts }} · {{ u(w.shifts_total) }} ₴{% else %}кас ще не закривали{% endif %}</span>{% endif %}
       {% if w.current and w.inc_left %}<span class="mini">ще очікується {{ u(w.inc_left) }}</span>{% endif %}
       <span style="margin-left:auto">{% if w.net_fact is not none %}сальдо факт <b class="{{ 'ok' if w.net_fact >= 0 else 'bad' }}">{{ '+' if w.net_fact > 0 }}{{ u(w.net_fact) }}</b> · {% endif %}план <b class="{{ 'ok' if w.net_plan >= 0 else 'bad' }}">{{ '+' if w.net_plan > 0 }}{{ u(w.net_plan) }}</b></span></div>
-    {% if w.rows %}<table>{% for i in w.rows %}{{ item_row(i, i.due < v.today) }}{% endfor %}</table>{% else %}<div class="muted small" style="padding:10px 14px">Платежів немає</div>{% endif %}</div>
+    {% set shown = w.rows if v.status == 'skipped' else (w.rows|rejectattr('status', 'equalto', 'skipped')|list) %}{% set hid = (w.rows|length) - (shown|length) %}
+    {% if shown %}<table>{% for i in shown %}{{ item_row(i, i.due < v.today) }}{% endfor %}</table>{% elif not hid %}<div class="muted small" style="padding:10px 14px">Платежів немає</div>{% endif %}
+    {% if hid %}<div class="muted small" style="padding:6px 14px">прибрано з цього місяця: {{ hid }} · <a href="?y={{ v.y }}&m={{ v.m }}&status=skipped">показати й повернути</a></div>{% endif %}</div>
   {% endif %}{% endfor %}
   {% if not v.rows %}<div class="card muted">На {{ v.MONTHS[v.m - 1]|lower }} платежів ще немає. Додайте регулярні платежі (⚙ Регулярні) — вони створяться на кожен місяць самі, або разовий платіж (＋ Платіж).</div>{% endif %}
 </div>
