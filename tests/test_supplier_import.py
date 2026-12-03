@@ -21,7 +21,9 @@ def test_import_from_supplier_page():
     with SessionLocal() as db:
         p = si.create(db, "https://mediceuticals.com.ua/x-derma/", brand="Mediceuticals", cats=set(), sale_pct=10,
                       sale_until="2026-12-31", push=True, http=_http())
-        p = db.get(Product, p.id)
+        pid = p.id
+    with SessionLocal() as db:
+        p = db.get(Product, pid)
         s = p.site_info
         assert p.name == "Шампунь Mediceuticals X-Derma, 250 мл" and p.sku == "54004" and p.price_manual == 1495.0
         assert p.warehouse == "vitrina" and p.site_on and s["backorder"] and s["push"] and s["sale"]["pct"] == 10

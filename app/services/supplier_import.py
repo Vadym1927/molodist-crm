@@ -75,10 +75,9 @@ def create(db: Session, url: str, *, brand: str, cats: set[str], sale_pct: float
         si["sale"] = {"pct": sale_pct, "until": sale_until[:10]}
     if push:                                                   # група «Розпродаж» у Google Shopping + наліпка
         si["push"], si["sticker"] = True, "розпродаж"
+    si["slug"] = sf.new_product_slug(db, p, d["title"])   # до першого запису site_info: інакше зміну JSON не помітить
     p.site_info = si
     p.site_on = True
-    si["slug"] = sf.new_product_slug(db, p, d["title"])
-    p.site_info = dict(si)
     if d["img"]:
         try:
             ir = http.get(d["img"])
