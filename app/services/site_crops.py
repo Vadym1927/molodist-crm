@@ -64,6 +64,13 @@ for _n, _f, _bb in (("st-z-glute", "6161-3764-4438-b862-353434373631____-3.jpg",
                     ("st-f-dev", "6565-3932-4739-b837-303932623838__photo_2025-12-18_133.jpeg", (0.45, 0.0, 1.0, 0.75))):
     CROPS[f"{_n}.webp"] = (_TI.format(_f), _bb)
     NO_WM.add(f"{_n}.webp")
+_IGS = "ig:strat-ig-18059758424339451-1.jpg"     # публікація MOLODIST в Instagram: «до / після» курсу Stratosphere
+CROPS["st-hero-ba.webp"] = (_IGS, (0.0, 0.0, 1.0, 0.745))
+CROPS["st-f-after.webp"] = (_IGS, (0.5, 0.05, 1.0, 0.6))
+CROPS["st-f-card5.webp"] = ("images/tild6562-3539-4530-b036-663363316132__photo_2025-04-12_214.jpeg", (0.163, 0.604, 0.765, 0.886))
+CROPS["st-f-proc.webp"] = ("images/tild6565-3932-4739-b837-303932623838__photo_2025-12-18_133.jpeg", (0.0, 0.0, 1.0, 1.0))
+for _n in ("st-hero-ba.webp", "st-f-after.webp", "st-f-card5.webp", "st-f-proc.webp"):
+    NO_WM.add(_n)
 CROPS["st-hero.webp"] = ("images/tild6565-3932-4739-b837-303932623838__photo_2025-12-18_133.jpeg", (0.0, 0.0, 1.0, 1.0))   # процедура STRATOSPHERE
 NO_WM.add("st-hero.webp")
 NAME_RE = re.compile(r"^[a-z0-9-]{2,40}\.webp$")

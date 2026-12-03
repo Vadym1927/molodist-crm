@@ -773,3 +773,7 @@ div.l-promo .btn{flex:none;background:#fff;color:#3B3050}
 @media (max-width:760px){.l-pcol.c2 ul{columns:1}}
 
 .l-hoffer b{font-size:20px}.l-hoffer s{opacity:.65;margin-left:4px}
+
+/* виділений рядок прайсу (напр. «Перший візит» зі старою ціною) */
+.l-pcol li.hl{background:#E4DEEF;border-radius:12px;padding-left:14px;padding-right:14px;border:0;margin:4px 0}
+.l-pcol li.hl span{font-weight:600;color:#3B3050}.l-pcol li.hl b{color:#3B3050}.l-pcol li s{opacity:.55;font-weight:400;margin-right:6px}
