@@ -853,8 +853,10 @@ async def lifespan(app: FastAPI):
 
             def _job_err(ev):
                 from .services import errlog
-                if ev.exception:
-                    errlog.record(f"фонове завдання: {ev.job_id}", "JOB", None, ev.exception)
+                if ev.exception:                               # у окремому потоці: запис у БД і Telegram не мають гальмувати цикл подій
+                    import threading
+                    threading.Thread(target=errlog.record, args=(f"фонове завдання: {ev.job_id}", "JOB", None, ev.exception),
+                                     daemon=True).start()
             sched.add_listener(_job_err, EVENT_JOB_ERROR)
         except Exception:      # noqa: BLE001
             pass
