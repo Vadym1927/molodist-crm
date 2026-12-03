@@ -2795,6 +2795,9 @@ async def sale_create(request: Request, user: User = Depends(require("sales")), 
     rro_ = d_.get("fiscal_rro")
     if _test or (s_.fiscal or {}).get("skipped"):                   # повна оплата сертифікатом / бонусами — без РРО
         pass
+    elif rro_ == 0:                                                 # «Без РРО» — свідомо без чека (видно в «Продажі за день»)
+        s_.fiscal = {**(s_.fiscal or {}), "no_rro": True}
+        db.commit()
     elif rro_ and s_.status == "paid":                              # вибрана фіскальна каса в POS
         import threading
         threading.Thread(target=_fis.auto, args=(s_.id, rro_), daemon=True).start()
@@ -14649,13 +14652,14 @@ def _with_msg(url: str, msg: str, err: bool = False) -> str:
 
 
 @app.get("/finance/day", response_class=HTMLResponse)
-def finance_day(request: Request, d: str = "", user: User = Depends(require("finance")), db: Session = Depends(db_dep)):
+def finance_day(request: Request, d: str = "", user: User = Depends(require("finance|sales")), db: Session = Depends(db_dep)):
+    """Продажі за день; адміністратору (каса) — теж, щоб бачити, які чеки не фіскалізовано."""
     from .services import finops as fo
     day = _day(d) or date.today()
     cs = fo.all_checks(db, day, day)                         # чеки CleverBox + каса CRM
     prev = fo.sales_summary(fo.all_checks(db, day - timedelta(days=7), day - timedelta(days=7)))
-    return render(request, "fin_day.html", nav="finance", day=day, s=fo.sales_summary(cs), rows=fo.sales_rows(db, cs),
-                  prev=prev, timedelta=timedelta)
+    return render(request, "fin_day.html", nav="finance" if can(user, "finance") else "sales", day=day, s=fo.sales_summary(cs),
+                  rows=fo.sales_rows(db, cs), prev=prev, timedelta=timedelta, fc=fo.fiscal_counts(cs))
 
 
 @app.get("/finance/sales", response_class=HTMLResponse)
