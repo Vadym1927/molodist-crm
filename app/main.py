@@ -7927,6 +7927,10 @@ async def stock_doc_save(did: int, request: Request, user: User = Depends(requir
                 ln.qty = _num(f.get(f"qty_{ln.id}")) or 0
             if f"cost_{ln.id}" in f:
                 ln.unit_cost = _num(f.get(f"cost_{ln.id}"))
+            if f"sum_{ln.id}" in f:                  # змінено загальну суму рядка → ціна за одиницю = сума / к-сть
+                sm = _num(f.get(f"sum_{ln.id}"))
+                if sm is not None and (ln.qty or 0) > 0 and abs(sm - (ln.qty or 0) * (ln.unit_cost or 0)) > 0.005:
+                    ln.unit_cost = round(sm / ln.qty, 6)
             if f"exp_{ln.id}" in f:
                 ln.expiry_date = _exp_day(f.get(f"exp_{ln.id}"))
         new_ref = (f.get("new_product") or "").strip()
