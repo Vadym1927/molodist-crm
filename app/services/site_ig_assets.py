@@ -31,10 +31,10 @@ TOPICS = {"akne": {"reel": r"чотири фактор|4 фактор", "reel2":
           "zmorshky": {"reel": r"(?!x)x", "posts": r"(?!x)x", "ba": r"(?!x)x", "codes": ["Dbpt1PsiFuY", "DTyZqaBDEbQ"], "opt_in": True},
           # сторінка «Апаратний масаж STRATOSPHERE»: «до / після» з публікацій про стратосферу
           # рілс — конкретний, за кодом з посилання (власник 03.12); його обкладинка — головне фото сторінки
-          "strat": {"reel": r"(?!x)x", "reel_code": "DUl0NEpiHFh", "posts": r"stratosphere|стратосфер", "ba": r".", "limit": 100},   # усі фото про STRATOSPHERE; невдалі власник ховає
+          "strat": {"reel": r"(?!x)x", "reel_code": "DUl0NEpiHFh", "reel_owner": "dr.darya_kolgan", "posts": r"stratosphere|стратосфер", "ba": r".", "limit": 100},   # усі фото про STRATOSPHERE; невдалі власник ховає
           "bp": {"reel": r"beauty\s*plan(?!\s*anti)|бюті[\s-]?план", "posts": r"(?!x)x", "ba": r"(?!x)x", "opt_in": True},
           # сторінка BEAUTY PLAN (/beauty-plan): рілс Дарʼї про власний план (власник 03.12), замість рілса з головної
-          "bpl": {"reel": r"(?!x)x", "reel_code": "DgcwsS-T5UK", "posts": r"(?!x)x", "ba": r"(?!x)x"}}
+          "bpl": {"reel": r"(?!x)x", "reel_code": "DgcwsS-T5UK", "reel_owner": "dr.darya_kolgan", "posts": r"(?!x)x", "ba": r"(?!x)x"}}
 
 
 def folder() -> Path:
@@ -102,6 +102,32 @@ def _find(db: Session, http, codes: list[str], pages: int = 8) -> list[dict]:
     return got
 
 
+def _discover(db: Session, http, username: str, code: str, pages: int = 4) -> list[dict]:
+    """Публікація з іншого бізнес-акаунта (напр. спільний рілс лікаря) — Graph API business_discovery (токен сторінки)."""
+    from . import meta_inbox as mi
+    tok = mi._page_token(db)
+    if not tok or not re.fullmatch(r"[A-Za-z0-9._]{1,30}", username or ""):
+        return []
+    me = http.get(f"{mi.GRAPH}/me", params={"access_token": tok, "fields": "instagram_business_account"}).json()
+    ig = (me.get("instagram_business_account") or {}).get("id")
+    if not ig:
+        return []
+    f = "id,media_type,media_url,thumbnail_url,permalink,caption,timestamp"
+    after = ""
+    for _ in range(pages):
+        q = f"business_discovery.username({username}){{media.limit(50){after}{{{f}}}}}"
+        js = http.get(f"{mi.GRAPH}/{ig}", params={"access_token": tok, "fields": q}).json()
+        media = ((js.get("business_discovery") or {}).get("media") or {})
+        hit = [m for m in media.get("data") or [] if code in (m.get("permalink") or "")]
+        if hit:
+            return hit
+        cur = ((media.get("paging") or {}).get("cursors") or {}).get("after")
+        if not cur:
+            break
+        after = f".after({cur})"
+    return []
+
+
 def _img(http, url: str, path: Path, max_side: int = 1080) -> bool:
     from PIL import Image
     r = http.get(url)
@@ -137,6 +163,8 @@ def refresh(db: Session, topic: str = "akne", http=None) -> dict:
         data = _list(db, http, t.get("limit", 60)) if not t.get("codes") else _find(db, http, t["codes"])
         if t.get("reel_code"):                       # рілс за кодом — першим, навіть якщо його немає серед останніх
             rc = [m for m in data if t["reel_code"] in (m.get("permalink") or "")] or _find(db, http, [t["reel_code"]])
+            if not rc and t.get("reel_owner"):       # спільна публікація з акаунта лікаря — через business_discovery
+                rc = _discover(db, http, t["reel_owner"], t["reel_code"])
             data = rc + [m for m in data if m not in rc]
     except Exception as e:  # noqa: BLE001
         cur["error"] = re.sub(r"access_token=[^&\s]+", "access_token=…", str(e))[:300]
