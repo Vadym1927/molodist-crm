@@ -71,6 +71,9 @@ CROPS["st-f-card5.webp"] = ("images/tild6562-3539-4530-b036-663363316132__photo_
 CROPS["st-f-proc.webp"] = ("images/tild6565-3932-4739-b837-303932623838__photo_2025-12-18_133.jpeg", (0.0, 0.0, 1.0, 1.0))
 for _n in ("st-hero-ba.webp", "st-f-after.webp", "st-f-card5.webp", "st-f-proc.webp"):
     NO_WM.add(_n)
+BRIGHT = {"st-hero-room.webp": 1.35}
+CROPS["st-hero-room.webp"] = ("images/tild6565-3932-4739-b837-303932623838__photo_2025-12-18_133.jpeg", (0.0, 0.0, 1.0, 1.0))
+NO_WM.add("st-hero-room.webp")
 CROPS["st-hero.webp"] = ("images/tild6565-3932-4739-b837-303932623838__photo_2025-12-18_133.jpeg", (0.0, 0.0, 1.0, 1.0))   # процедура STRATOSPHERE
 NO_WM.add("st-hero.webp")
 NAME_RE = re.compile(r"^[a-z0-9-]{2,40}\.webp$")
@@ -112,6 +115,9 @@ def path(name: str) -> Path | None:
     im = im.convert("RGB")
     w, h = im.size
     im = im.crop((int(box[0] * w), int(box[1] * h), int(box[2] * w), int(box[3] * h)))
+    if name in BRIGHT:                                       # темне фото — трохи світліше й тепліше, щоб читалось
+        from PIL import ImageEnhance
+        im = ImageEnhance.Contrast(ImageEnhance.Brightness(im).enhance(BRIGHT[name])).enhance(0.95)
     if name not in NO_WM:
         wm_p = Path(__file__).resolve().parent.parent / "static" / "site" / "brand" / "wordmark-white-600.png"
         if wm_p.is_file():                                   # легкий водяний знак унизу праворуч
