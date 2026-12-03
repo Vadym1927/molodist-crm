@@ -102,21 +102,31 @@ def _find(db: Session, http, codes: list[str], pages: int = 8) -> list[dict]:
     return got
 
 
+DISCOVER_ERR = ""
+
+
 def _discover(db: Session, http, username: str, code: str, pages: int = 4) -> list[dict]:
     """Публікація з іншого бізнес-акаунта (напр. спільний рілс лікаря) — Graph API business_discovery (токен сторінки)."""
     from . import meta_inbox as mi
+    global DISCOVER_ERR
+    DISCOVER_ERR = ""
     tok = mi._page_token(db)
     if not tok or not re.fullmatch(r"[A-Za-z0-9._]{1,30}", username or ""):
+        DISCOVER_ERR = "немає токена сторінки Facebook"
         return []
     me = http.get(f"{mi.GRAPH}/me", params={"access_token": tok, "fields": "instagram_business_account"}).json()
     ig = (me.get("instagram_business_account") or {}).get("id")
     if not ig:
+        DISCOVER_ERR = "сторінка без привʼязаного Instagram: " + str((me.get("error") or {}).get("message") or "")[:120]
         return []
     f = "id,media_type,media_url,thumbnail_url,permalink,caption,timestamp"
     after = ""
     for _ in range(pages):
         q = f"business_discovery.username({username}){{media.limit(50){after}{{{f}}}}}"
         js = http.get(f"{mi.GRAPH}/{ig}", params={"access_token": tok, "fields": q}).json()
+        if js.get("error"):
+            DISCOVER_ERR = "business_discovery: " + str(js["error"].get("message") or "")[:160]
+            return []
         media = ((js.get("business_discovery") or {}).get("media") or {})
         hit = [m for m in media.get("data") or [] if code in (m.get("permalink") or "")]
         if hit:
@@ -155,6 +165,8 @@ def _video(http, url: str, path: Path) -> bool:
 
 def refresh(db: Session, topic: str = "akne", http=None) -> dict:
     """Знайти й зберегти рілс і фото «до / після» для сторінки (topic). Повертає новий стан."""
+    global DISCOVER_ERR
+    DISCOVER_ERR = ""
     t = TOPICS[topic]
     http = http or httpx.Client(timeout=60, follow_redirects=True)
     st = state(db)
@@ -165,6 +177,10 @@ def refresh(db: Session, topic: str = "akne", http=None) -> dict:
             rc = [m for m in data if t["reel_code"] in (m.get("permalink") or "")] or _find(db, http, [t["reel_code"]])
             if not rc and t.get("reel_owner"):       # спільна публікація з акаунта лікаря — через business_discovery
                 rc = _discover(db, http, t["reel_owner"], t["reel_code"])
+                if not rc:
+                    DISCOVER_ERR = DISCOVER_ERR or "рілс не знайдено в акаунті " + t["reel_owner"]
+                elif not rc[0].get("media_url"):
+                    DISCOVER_ERR = "Instagram не віддає відео цього рілса (media_url порожній)"
             data = rc + [m for m in data if m not in rc]
     except Exception as e:  # noqa: BLE001
         cur["error"] = re.sub(r"access_token=[^&\s]+", "access_token=…", str(e))[:300]
@@ -216,7 +232,8 @@ def refresh(db: Session, topic: str = "akne", http=None) -> dict:
     if t.get("opt_in"):                             # нові фото — приховані, доки власник не ввімкне
         hide0 |= {c["file"] for c in cases} - {c["file"] for c in cur.get("cases") or []}
     cur = {"reel_on": bool(cur.get("reel_on")), "reel": reel or cur.get("reel"), "reel2": reel2 or cur.get("reel2"), "cases": cases or cur.get("cases") or [], "checked_at": datetime.utcnow().isoformat(timespec="seconds"),
-           "error": "" if (reel or cases) else "у останніх публікаціях не знайдено рілс / фото за ключовими словами", "hide": sorted(hide0)}
+           "error": ("" if (reel or cases) else "у останніх публікаціях не знайдено рілс / фото за ключовими словами")
+           + (f" · рілс {t['reel_code']}: {DISCOVER_ERR or 'не знайдено'}" if t.get("reel_code") and not reel else ""), "hide": sorted(hide0)}
     st[topic] = cur
     _save(db, st)
     return cur
