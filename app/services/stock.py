@@ -296,6 +296,9 @@ def post(db: Session, doc: StockDoc, allow_negative: bool = True, force: bool = 
             if not allow_negative and k in ("transfer", "writeoff") and bal.get((ln.product_id, doc.wh_from), 0) < q:
                 raise StockError(f"Недостатньо залишку: {ln.product.name}")
     doc.status, doc.posted_at = "posted", datetime.now()
+    if k == "return":                                        # повернення постачальнику під реалізацію → мінус з «На реалізації»
+        from . import consign as _cs
+        _cs.apply_return(db, doc)
     db.commit()
 
 
@@ -307,6 +310,9 @@ def cancel(db: Session, doc: StockDoc) -> None:
         db.execute(StockMove.__table__.delete().where(StockMove.doc_id == doc.id))
         if doc.kind == "supply":
             db.execute(ProductPurchase.__table__.delete().where(ProductPurchase.note == f"stockdoc:{doc.id}"))
+        if doc.kind == "return":
+            from . import consign as _cs
+            _cs.revert_return(db, doc)
     doc.status = "cancelled"
     db.commit()
 

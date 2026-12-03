@@ -23,6 +23,9 @@ def test_unhandled_error_is_logged_and_friendly(monkeypatch):
         r = c.get("/__boom")
         assert r.status_code == 500 and "Internal Server Error" not in r.text and "журналі збоїв" in r.text
         c.get("/__boom")
+        import threading
+        for t in [t for t in threading.enumerate() if t.name == "errlog"]:
+            t.join(10)
         h = c.get("/data/errors").text
         assert "ValueError" in h and "тестовий збій 123" in h and "/__boom" in h
         assert "Журнал збоїв" in c.get("/data").text

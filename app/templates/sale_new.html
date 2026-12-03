@@ -615,8 +615,12 @@ var _pay0=pay;pay=function(){if(!termPays().length)return _pay0();if(TRM.busy)re
       if(j.error)throw j.error;
       if(j.mode==='server'){if(j.ok)return j;throw 'Термінал: '+(j.error||'оплату не проведено')+'.'}
       tBox('wait',PLT[m]||'Термінал','Прикладіть картку до термінала…');
-      return fetch(j.url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({amount:j.amount})})
-        .then(function(r){return r.json()},function(){throw 'PayLink не відповів ('+j.url.split('/api')[0]+') — перевірте, що утиліта запущена й термінал підключений.'})
+      var ac=new AbortController(),slow=setTimeout(function(){tBox('wait',PLT[m]||'Термінал','Термінал досі не відповів. Якщо на ньому немає суми — перевірте, що Checkbox PayLink запущений, термінал у ньому підключений, а Chrome має дозвіл на доступ до локальної мережі (замок біля адреси сайту).')},20000),
+          kill=setTimeout(function(){ac.abort()},150000);
+      return fetch(j.url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({amount:j.amount}),signal:ac.signal})
+        .then(function(r){clearTimeout(slow);clearTimeout(kill);return r.json()},function(){clearTimeout(slow);clearTimeout(kill);
+          if(ac.signal.aborted){post('/sales/'+sid+'/terminal/result',{method:m,ok:false,error:'термінал не відповів за 2,5 хв'});throw 'Термінал не відповів за 2,5 хвилини — перевірте PayLink, підключення термінала й дозвіл Chrome на локальну мережу.'}
+          throw 'PayLink не відповів ('+j.url.split('/api')[0]+') — перевірте, що утиліта запущена й термінал підключений.'})
         .then(function(d){if(typeof d==='string')d=JSON.parse(d);
           if(!(d&&d.success&&!d.error)){post('/sales/'+sid+'/terminal/result',{method:m,ok:false,error:(d&&d.error)||''});throw 'Термінал: '+((d&&d.error)||'оплату не проведено')+'.'}
           tBox('wait','Оплата пройшла','Фіскалізую чек у Checkbox…');

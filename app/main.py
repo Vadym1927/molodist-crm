@@ -890,6 +890,14 @@ async def lifespan(app: FastAPI):
             log.info("amort setup: %s", _r)
     except Exception as e:          # noqa: BLE001
         log.warning("amort setup failed: %s", e)
+    try:                              # повернення постачальнику під реалізацію, проведені до звʼязку з «Реалізацією» (з 01.12.2026)
+        from .services import consign as _csr
+        with SessionLocal() as db:
+            _n = _csr.backfill_returns(db, date(2026, 12, 1))
+            if _n:
+                log.info("consign returns backfill: %s", _n)
+    except Exception as e:          # noqa: BLE001
+        log.warning("consign returns backfill failed: %s", e)
     try:                              # разово: дублі після подвійного запису архіву 09.11.2026 (погоджено власником: 40 файлів + 1 план)
         from .services import bulk_docs as _bd
         with SessionLocal() as db:
@@ -1055,7 +1063,7 @@ async def unhandled_exc(request: Request, exc: Exception):
             uname = getattr(user, "name", None)
         except Exception:       # noqa: BLE001
             uname = None
-        threading.Thread(target=errlog.record, daemon=True,
+        threading.Thread(target=errlog.record, daemon=True, name="errlog",
                          args=(request.url.path + (("?" + request.url.query) if request.url.query else ""), request.method,
                                uname, exc)).start()
     except Exception:           # noqa: BLE001
