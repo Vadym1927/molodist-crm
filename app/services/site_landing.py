@@ -702,7 +702,7 @@ SYROVA = {
     "slug": "sofiasirova",                            # та сама адреса, що й на Tilda
     "key": "syrova",
     "topic": "Запис до Софії Сирової",
-    "order": ["lhero", "facts", "about", "reel", "cases", "reel2", "edu", "consult", "reviews", "booking", "faq", "contacts"],
+    "order": ["lhero", "facts", "about", "reel", "cases", "reel2", "edu", "consult", "reviews", "booking", "insta", "faq", "contacts"],
     "seo": {"title": "Софія Сирова — лікар-дерматовенеролог, косметолог у Києві | MOLODIST",
             "desc": "Софія Сирова — лікар-дерматовенеролог і косметолог MOLODIST: лікування акне й розацеа, дерматоскопія, IPL-терапія, "
                     "інʼєкційні методики й підбір домашнього догляду. Освіта, результати пацієнтів, запис онлайн.",
@@ -808,7 +808,7 @@ MOLES = {
     "slug": "vydalennia-rodymok",                     # та сама адреса, що й у старої сторінки — SEO не губиться
     "key": "moles",
     "topic": "Видалення новоутворень",
-    "order": ["lhero", "facts", "pain", "about", "process", "procs", "consult", "ldoctor", "reviews", "booking", "faq", "contacts"],
+    "order": ["lhero", "facts", "pain", "about", "process", "procs", "consult", "ldoctor", "reviews", "booking", "insta", "faq", "contacts"],
     "seo": {"title": "Видалення родимок і папілом у Києві — дерматоскопія | MOLODIST",
             "desc": "Огляд родимок під дерматоскопом і видалення папілом, кератом, фібром та родимок у лікаря-дерматовенеролога, "
                     "дерматохірурга Софії Сирової. Місцева анестезія, гістологія за показами. Ціни.",
@@ -903,7 +903,7 @@ STRAT = {
     "slug": "aparatnyy-masazh-stratosphere",          # та сама адреса, що й на Tilda — SEO не губиться
     "key": "strat",
     "topic": "Апаратний масаж",
-    "order": ["lhero", "facts", "pain", "about", "reel", "cases", "process", "procs", "ldoctor", "reviews", "booking", "faq", "contacts"],
+    "order": ["lhero", "facts", "pain", "about", "reel", "cases", "process", "procs", "ldoctor", "reviews", "booking", "insta", "faq", "contacts"],
     "reel_tx": {"eyebrow": "Відео з MOLODIST", "title": "Переваги апаратного масажу Stratosphere",
                 "text": "Показуємо кабінет, апарат і як проходить процедура — щоб ви знали, чого очікувати на першому візиті.",
                 "ratio": "9/16", "btn": "Записатися"},
@@ -921,7 +921,7 @@ STRAT = {
                      "покращує тонус і рельєф шкіри. Без болю, вакууму й синців. Перший візит — 1 500 ₴, щоб ви могли оцінити результат.",
              "cta": "Записатися за 1 500 ₴", "cta2": "Результати", "cta2_href": "#rezultaty",
              "offer": {"big": "1 500 ₴", "t": "перший візит · 50 хв", "old": "1 800 ₴"},
-             "media": [], "crop": "st-hero-reel.webp", "img": "c-massage.webp", "og": "og-home.webp", "no_price": True,
+             "media": ["st-hero-cab.jpg"], "crop": "st-hero-reel.webp", "img": "c-massage.webp", "og": "og-home.webp", "no_price": True,
              "img_alt": "Апаратний масаж Stratosphere у MOLODIST, Київ"},
     "facts": [("Перший візит — 1 500 ₴", "Повна процедура 50 хв замість 1 800 ₴, щоб ви оцінили ефект на собі", "st-f-1500.webp"),
               ("Без болю й синців", "Без вакуумного захоплення шкіри — після процедури немає синців і судинної сітки", "st-f-nopain.webp"),
@@ -1000,7 +1000,7 @@ BP = {
     "slug": "beauty-plan",                            # нова сторінка; стара /beautyplan поки лишається як є (рішення власника 02.12)
     "key": "bpl",                                     # рілс — тема IG «bpl» (окремо від блоку на головній)
     "topic": "Консультація BEAUTY PLAN",
-    "order": ["lhero", "facts", "pain", "about", "reel", "process", "cases", "consult", "ldoctor", "reviews", "booking", "faq", "contacts"],
+    "order": ["lhero", "facts", "pain", "about", "reel", "process", "cases", "consult", "ldoctor", "reviews", "booking", "insta", "faq", "contacts"],
     "seo": {"title": "BEAUTY PLAN — персональний план догляду й процедур від лікаря, Київ | MOLODIST",
             "desc": "Консультація BEAUTY PLAN у MOLODIST: діагностика шкіри OBSERV, аналіз способу життя й письмовий план процедур "
                     "і домашнього догляду від лікаря. Anti Age, Anti Acne, Intensive онлайн. Київ.",
