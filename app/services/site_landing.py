@@ -499,6 +499,9 @@ SKIN = {
         ("Чи обовʼязкова консультація?",
          "Ні. Можна одразу записатися на процедуру — лікар огляне шкіру перед початком. Консультація BEAUTY PLAN потрібна, якщо "
          "хочете повний план процедур і догляду."),
+        ("Чи працюєте з рубцями й слідами постакне?",
+         "Так. Лікар оцінює тип і глибину рубців на огляді й підбирає методи курсом: пілінги, апаратні процедури, біоревіталізацію. "
+         "Про сліди після акне докладніше — на сторінці «Лікування акне»."),
     ],
 }
 
@@ -632,6 +635,12 @@ ZMORSHKY = {
         ("Чи обовʼязкова консультація?",
          "Ні. Можна одразу записатися на процедуру — лікар огляне обличчя перед початком. Консультація BEAUTY PLAN потрібна, якщо "
          "хочете повний план корекції й догляду."),
+        ("Чи робите ботулінотерапію при гіпергідрозі?",
+         "Так. Ботулінотерапія зменшує надмірне потовиділення в пахвах, на долонях чи стопах — ефект тримається кілька місяців. "
+         "Лікар оцінить показання й зону на консультації."),
+        ("Чи є методи без інʼєкцій?",
+         "Так, мікрострумова терапія: слабкі струми покращують тонус мʼязів і шкіри обличчя, зменшують набряклість. Її проводять "
+         "курсом окремо або разом з інʼєкційними методами — лікар підкаже, що підійде саме вам."),
     ],
 }
 
@@ -1127,7 +1136,12 @@ BP = {
 LANDINGS = {ACNE["slug"]: ACNE, PIGMENT["slug"]: PIGMENT, LASER["slug"]: LASER, SKIN["slug"]: SKIN, ZMORSHKY["slug"]: ZMORSHKY, PRICE["slug"]: PRICE, SYROVA["slug"]: SYROVA, MOLES["slug"]: MOLES, STRAT["slug"]: STRAT, BP["slug"]: BP}
 
 # Старі сторінки Tilda, які зібрано в одну нову: постійне перенаправлення (301) — Google переносить накопичену вагу на нову адресу.
-REDIRECTS = {"dermatology": "", "estetichna-dermatologiya": "", "hardwarecosmetology": "",      # старі загальні сторінки — на головну (власник 03.12)
+REDIRECTS = {"hyperhidrosis": "zmorshky-ta-vikovi-zminy", "botulinoterapiya": "zmorshky-ta-vikovi-zminy",   # власник 03.12
+             "konturnaya-plastika-lica": "zmorshky-ta-vikovi-zminy", "mikrotokova-terapiya": "zmorshky-ta-vikovi-zminy",
+             "biorevitalizacziya": "inyekczijna-kosmetologiya",
+             "chistka-litsa": "tmyana-znevodnena-shkira", "pilingi": "tmyana-znevodnena-shkira", "peeling-procedures-retixc": "tmyana-znevodnena-shkira",
+             "doglyad-casmara": "tmyana-znevodnena-shkira", "udalenie-rubtsov": "tmyana-znevodnena-shkira",
+             "dermatology": "", "estetichna-dermatologiya": "", "hardwarecosmetology": "",      # старі загальні сторінки — на головну (власник 03.12)
              "consultation-aparatnyy-masazh-stratosphere": "",
              "dermatoskopiya": "vydalennia-rodymok", "ipl-therapy": PIGMENT["slug"], "fotoomolodzhennya-ipl": PIGMENT["slug"], "lazerne-vydalennya-sudyn": PIGMENT["slug"],
              "likuvannya-sudin": PIGMENT["slug"], "likuvannya-rozatsea": PIGMENT["slug"], "likuvannya-akne-ipl": PIGMENT["slug"],

@@ -164,3 +164,12 @@ def test_site_lead_notify_chat(monkeypatch):
         assert not sl.notify(db, d, {"ok": True, "appeal_id": 5, "duplicate": True}, "https://crm")
         assert len(sent) == n
         sl.set_chat(db, None)
+
+
+def test_legal_pages_new_versions():
+    with TestClient(app) as cl:
+        r = cl.get("/_site/polityka-konfidentsiinosti")
+        assert r.status_code == 200 and "Політика конфіденційності" in r.text and "cookie" in r.text
+        r = cl.get("/_site/dogovir-publichnoi-oferty")
+        assert r.status_code == 200 and "Договір публічної оферти" in r.text and "ФОП" in r.text
+        assert "/_site/dogovir-publichnoi-oferty" in cl.get("/_site/likuvannya-akne").text

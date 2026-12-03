@@ -42,7 +42,7 @@ window.mldsEv=function(n,p){ {% if c.ga4_id %}try{p=p||{};p.send_to='{{ c.ga4_id
   <div><h4>Контакти</h4><p><a href="tel:{{ c.phone }}">{{ c.phone_text }}</a><br><a href="mailto:{{ c.email }}">{{ c.email }}</a><br>{{ c.hours }}</p></div>
   <div><h4>Адреса</h4><p>{{ c.address }}<br><a href="{{ c.maps }}" target="_blank" rel="noopener">Як дістатися →</a></p></div>
   <div><h4>Звʼязатися</h4><p class="ico-row"><a class="ico" href="tel:{{ c.phone }}" aria-label="Подзвонити" title="Подзвонити">{{ icon('phone') }}</a><a class="ico" href="{{ c.telegram }}" target="_blank" rel="noopener" aria-label="Telegram" title="Telegram">{{ icon('telegram') }}</a><a class="ico" href="{{ viber }}" aria-label="Viber" title="Viber">{{ icon('viber') }}</a><a class="ico" href="{{ c.instagram }}" target="_blank" rel="noopener" aria-label="Instagram" title="Instagram">{{ icon('instagram') }}</a></p>
-    <p class="muted small"><a href="{{ privacy }}">Політика конфіденційності</a></p></div>
+    <p class="muted small"><a href="{{ privacy }}">Політика конфіденційності</a><br><a href="{{ base }}/dogovir-publichnoi-oferty">Договір публічної оферти</a></p></div>
 </div><div class="wrap ft-bot muted small">© {{ year }} MOLODIST. Є протипоказання, потрібна консультація лікаря.</div></footer>
 <nav class="bar" aria-label="Швидкий звʼязок">
   <a href="tel:{{ c.phone }}" aria-label="Подзвонити">{{ icon('phone') }}</a><a href="{{ c.telegram }}" target="_blank" rel="noopener" aria-label="Telegram">{{ icon('telegram') }}</a><a href="{{ viber }}" aria-label="Viber">{{ icon('viber') }}</a><a class="go" href="{{ (base ~ '/onlain-zapys') if ob_on and slug != 'onlain-zapys' else '#zapys' }}">Записатися</a>

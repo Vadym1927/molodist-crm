@@ -411,7 +411,7 @@ window.mldsEv=function(n,p){ {% if c.ga4_id %}try{p=p||{};p.send_to='{{ c.ga4_id
   <div><h4>Розділи</h4><p>{% for t, h in menu %}<a href="{{ h }}">{{ t }}</a><br>{% endfor %}</p></div>
   <div><h4>Напрямки</h4><p>{% for d in dirs %}<a href="{{ base }}/{{ d.slug }}">{{ d.nav }}</a><br>{% endfor %}{% for d in lps %}<a href="{{ base }}/{{ d.slug }}">{{ d.nav }}</a><br>{% endfor %}<a href="{{ shop.url }}" target="_blank" rel="noopener">Магазин косметики</a></p></div>
   <div><h4>Контакти</h4><p><a href="tel:{{ c.phone }}">{{ c.phone_text }}</a><br><a href="mailto:{{ c.email }}">{{ c.email }}</a><br>{{ c.hours }}<br>{{ c.address }}</p>
-    <p class="muted small"><a href="{{ privacy }}">Політика конфіденційності</a></p></div>
+    <p class="muted small"><a href="{{ privacy }}">Політика конфіденційності</a><br><a href="{{ base }}/dogovir-publichnoi-oferty">Договір публічної оферти</a></p></div>
 </div><div class="wrap ft-bot muted small">© {{ year }} MOLODIST. Є протипоказання, потрібна консультація лікаря. Результат процедур індивідуальний.</div></footer>
 
 {# ---------- плаваючі кнопки: звʼязок і «вгору» ---------- #}

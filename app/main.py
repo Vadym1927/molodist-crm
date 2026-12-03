@@ -9544,7 +9544,7 @@ def _site_ctx(request: Request, db: Session, slug: str = "") -> dict:
             "base": "" if on_site else "/_site", "noindex": not on_site, "viber": sp.viber_link(db, c),
             "canonical": c["canonical"].rstrip("/") + (f"/{slug}" if slug else "/"), "year": date.today().year,
             "today": date.today().strftime("%d.%m.%Y"), "ver": str(APP_VERSION)[:8],
-            "privacy": settings.public_url.rstrip("/") + "/privacy", "interest": "",
+            "privacy": ("" if on_site else "/_site") + "/polityka-konfidentsiinosti", "interest": "",
             "logo": "", "ob_on": bool(__import__("app.services.online_booking", fromlist=["x"]).cfg(db).get("on"))}
 
 
@@ -10686,6 +10686,15 @@ def site_page(request: Request, slug: str, db: Session = Depends(db_dep)):
         return HTMLResponse("<!doctype html><meta charset=utf-8><meta name=robots content=noindex><title>Сторінку видалено — MOLODIST</title>"
                             "<p style='font:16px sans-serif;padding:40px'>Цю сторінку видалено. <a href='/'>На головну MOLODIST</a></p>",
                             status_code=410, headers={"X-Robots-Tag": "noindex, nofollow"})
+    if key in ("polityka-konfidentsiinosti", "dogovir-publichnoi-oferty"):   # нові редакції документів (старі з Tilda не використовуємо)
+        from .services import site_home as _shl
+        ctx = _site_ctx(request, db, key)
+        doc = "privacy" if key.startswith("polityka") else "offer"
+        ctx.update(doc=doc, upd="03.12.2026", legal=_shl.main_footer()["legal"], jsonld="",
+                   title=("Політика конфіденційності" if doc == "privacy" else "Договір публічної оферти") + " — MOLODIST",
+                   desc=("Як MOLODIST обробляє й захищає персональні дані пацієнтів і відвідувачів сайту." if doc == "privacy"
+                         else "Умови надання косметологічних і дерматологічних послуг у медичному просторі MOLODIST, Київ."))
+        return _site_resp("site/legal.html", ctx)
     if slug.strip("/").lower() in sl.LANDINGS:                # сторінки болей на дизайні нової головної
         return _landing_resp(request, db, sl.LANDINGS[slug.strip("/").lower()])
     p = sp.PAGES.get(slug.strip("/").lower())

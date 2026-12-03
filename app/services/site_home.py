@@ -351,7 +351,8 @@ def main_footer() -> dict:
     menu = [(t, "/" + h if h.startswith("#") else h) for t, h in MENU]
     dirs = [{"slug": s_, "nav": sp.PAGES[s_]["nav"]} for s_ in sp.ORDER]
     lps = [{"slug": "likuvannya-akne", "nav": "Лікування акне"}, {"slug": "likuvannya-pigmentatsii", "nav": "Пігментація й судини"},
-           {"slug": "tmyana-znevodnena-shkira", "nav": "Тьмяна, зневоднена шкіра"}, {"slug": "zmorshky-ta-vikovi-zminy", "nav": "Зморшки й вікові зміни"}]
+           {"slug": "tmyana-znevodnena-shkira", "nav": "Тьмяна, зневоднена шкіра"}, {"slug": "zmorshky-ta-vikovi-zminy", "nav": "Зморшки й вікові зміни"},
+           {"slug": "aparatnyy-masazh-stratosphere", "nav": "Апаратний масаж Stratosphere"}, {"slug": "beauty-plan", "nav": "BEAUTY PLAN"}]
     from ..models import SessionLocal
     with SessionLocal() as db:
         code = (sp.cfg(db).get("legal_code") or sp.DEFAULT["legal_code"]).strip()
