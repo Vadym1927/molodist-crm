@@ -907,7 +907,7 @@ STRAT = {
     "reel_tx": {"eyebrow": "Відео з MOLODIST", "title": "Переваги апаратного масажу Stratosphere",
                 "text": "Показуємо кабінет, апарат і як проходить процедура — щоб ви знали, чого очікувати на першому візиті.",
                 "ratio": "9/16", "btn": "Записатися"},
-    "seo": {"title": "Апаратний масаж Stratosphere у Києві — набряки, целюліт, тонус шкіри | MOLODIST",
+    "seo": {"title": "Апаратний масаж Stratosphere у Києві — ціни, курси | MOLODIST",
             "desc": "Апаратний масаж Stratosphere: зменшує набряки, покращує тонус і рельєф шкіри живота, стегон і сідниць. "
                     "Без болю й синців, 50 або 80 хв. Перший візит — 1 500 ₴. Київ.",
             "og_title": "Апаратний масаж Stratosphere у MOLODIST, Київ",
@@ -980,7 +980,7 @@ STRAT = {
     "reviews_ilike": ["%стратосфер%", "%stratosphere%", "%масаж%"],
     "products_kw": r"^$", "products_no": r"^$",
     "shop": {},
-    "about_ld": {"name": "Апаратний масаж Stratosphere", "alt": ["Апаратний масаж", "Лімфодренажний масаж", "Антицелюлітний масаж"]},
+    "about_ld": {"type": "MedicalProcedure", "name": "Апаратний масаж Stratosphere", "alt": ["Апаратний масаж", "Лімфодренажний масаж", "Антицелюлітний масаж"]},
     "faq": [
         ("Скільки коштує апаратний масаж Stratosphere?",
          "Перший візит — 1 500 ₴ за 50 хвилин. Далі — за прайсом: разові процедури 50 або 80 хвилин і курси на 6 та 10 процедур."),
@@ -1292,13 +1292,16 @@ def data(db: Session, lp: dict, home: dict, base: str) -> dict:
     return {"plist": plist, "proc_pics": proc_pics, "cons_img": cons_img, "side_img": side_img or hero or (st_(lp["hero"]["img"]) if lp["hero"].get("img") else ""), "hero_img": hero, "cases": cases, "about_items": about, "facts_r": facts_r, "pgroups": pgroups, "lp_promo": promo, "formats": formats, "main_price": main_price, "procs": procs, "lp_doc": doc, "rev": rev, "products": products, "faq": faq}
 
 
-def jsonld(lp: dict, c: dict, url: str, faq: list, formats: list, videos: list | None = None) -> str:
+def jsonld(lp: dict, c: dict, url: str, faq: list, formats: list, videos: list | None = None, procs: list | None = None) -> str:
     """schema.org: медична сторінка про акне, заклад, хлібні крихти, FAQ і ціни консультацій."""
     root = c["canonical"].rstrip("/") + "/"
     org = {"@type": "MedicalClinic", "@id": root + "#org", "name": "MOLODIST", "url": root, "telephone": c["phone"],
            "address": {"@type": "PostalAddress", "streetAddress": "вул. Князя Романа Мстиславича, 28А", "addressLocality": "Київ",
                        "addressCountry": "UA"}}
     offers = [{"@type": "Offer", "name": f["t"], "price": f["price"], "priceCurrency": "UAH"} for f in formats if f["price"]]
+    if not offers:                                   # сторінка без консультацій (масаж): ціни процедур і курсів з прайсу
+        offers = [{"@type": "Offer", "name": it["name"], "price": it["price"], "priceCurrency": "UAH", "url": url + "#tsiny"}
+                  for g in procs or [] for it in g.get("items") or [] if it.get("price")][:12]
     page = {"@type": "MedicalWebPage", "url": url, "name": lp["seo"]["title"], "description": lp["seo"]["desc"], "inLanguage": "uk",
             "about": {"@type": (lp.get("about_ld") or {}).get("type", "MedicalCondition"), "name": (lp.get("about_ld") or {}).get("name", "Акне"),
                       "alternateName": (lp.get("about_ld") or {}).get("alt", ["Вугрова хвороба", "Постакне"])},

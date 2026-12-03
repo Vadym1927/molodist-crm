@@ -9542,7 +9542,7 @@ def _landing_resp(request: Request, db: Session, lp: dict):
         _date = _r.get("date") or (lp.get(_k) or {}).get("date") or ""
         _vids.append({"name": _t["title"], "desc": _t["text"], "src": _abs(_r.get("src")), "thumb": _abs(_r.get("poster_src")), "date": _date,
                       "url": _r.get("url") or ""})
-    ctx["org_ld"] = sl.jsonld(lp, ctx["c"], ctx["canonical"], ctx["faq"], ctx["formats"], _vids)
+    ctx["org_ld"] = sl.jsonld(lp, ctx["c"], ctx["canonical"], ctx["faq"], ctx["formats"], _vids, ctx.get("procs"))
     r = _site_resp("site/proto_home.html", ctx)
     if ctx["noindex"]:
         r.headers["Cache-Control"] = "no-store"
