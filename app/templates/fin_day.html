@@ -10,6 +10,8 @@
   <div class="tile"><span>Чеків</span><b>{{ s.n }}</b><div class="muted small">середній {{ s.avg|uah }}</div></div>
   <div class="tile"><span>Отримано грошима</span><b>{{ s.money|uah }}</b><div class="muted small">без бонусів і балансу</div></div>
   <div class="tile"><span>Знижки</span><b>{{ s.discount|uah }}</b></div>
+  <div class="tile" style="{{ 'border:1.5px solid #B23B2E' if fc.problem }}"><span>Фіскалізація</span><b>{{ fc.ok }} <small style="font-size:13px;color:#2E7D32">✓</small>{% if fc.problem %} · <span style="color:#B23B2E">{{ fc.problem }} ⚠</span>{% endif %}</b>
+    <div class="muted small">{% if fc.problem %}<span style="color:#B23B2E">не фіскалізовано на {{ fc.problem_sum|uah }}</span>{% else %}проблем немає{% endif %}{{ (' · без РРО ' ~ fc.norro) if fc.norro }}</div></div>
 </div>
 <div class="grid g2" style="margin-bottom:16px">
   <div class="card" style="margin:0"><h2 style="margin-top:0">Способи оплати</h2><table class="tb small"><tbody>{% for k, v in s.by_pay.items() %}<tr><td>{{ k }}</td><td class="r">{{ v|uah }}</td></tr>{% else %}<tr><td class="muted">—</td></tr>{% endfor %}</tbody></table>

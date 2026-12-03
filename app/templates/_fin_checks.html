@@ -1,7 +1,12 @@
-<div class="card" style="padding:6px 8px;overflow:auto"><table class="tb small"><thead><tr><th>Час</th><th>№</th><th>Пацієнт</th><th>Що</th><th>Оплата</th><th class="r">Знижка</th><th class="r">Сума</th><th>Касир</th></tr></thead><tbody>
-{% for r in rows %}{% set c = r.check %}<tr><td style="white-space:nowrap">{{ c.date|dt('%d.%m.%Y' if show_date else '%H:%M') }}{% if show_date %}<div class="meta">{{ c.date|dt('%H:%M') }}</div>{% endif %}</td><td>{{ c.id }}</td>
+<div class="card" style="padding:6px 8px;overflow:auto"><table class="tb small"><thead><tr><th>Час</th><th>№</th><th>Пацієнт</th><th>Що</th><th>Оплата</th><th class="r">Знижка</th><th class="r">Сума</th><th>Фіскалізація</th><th>Касир</th></tr></thead><tbody>
+{% for r in rows %}{% set c = r.check %}<tr><td style="white-space:nowrap">{{ c.date|dt('%d.%m.%Y' if show_date else '%H:%M') }}{% if show_date %}<div class="meta">{{ c.date|dt('%H:%M') }}</div>{% endif %}</td><td>{% if c.crm %}<a href="/sales/{{ c.sale.id }}"><b>{{ c.id }}</b></a>{% else %}{{ c.id }}{% endif %}</td>
   <td>{% if r.patient %}<a href="/patients/{{ r.patient.id }}">{{ r.patient.full_name }}</a>{% else %}<span class="muted">—</span>{% endif %}</td>
   <td style="min-width:240px">{% for i in r.lines %}<div>{{ i.name }}{% if i.qty and i.qty != 1 %} × {{ i.qty }}{% endif %} <span class="muted">· {{ i.amount|uah }}{{ (' · ' ~ i.staff) if i.staff }}</span></div>{% endfor %}</td>
   <td>{% for p in r.pays %}<div style="white-space:nowrap">{{ p.payment_name or '—' }} · {{ (p.amount or 0)|float|uah }}</div>{% endfor %}</td>
-  <td class="r">{{ c.discount|uah if c.discount else '—' }}</td><td class="r"><b>{{ c.amount|uah }}</b></td><td>{{ c.author or '' }}</td></tr>
-{% else %}<tr><td colspan="8" class="muted">Чеків немає. Чеки підтягуються з CleverBox під час синхронізації (кожні 2 години).</td></tr>{% endfor %}</tbody></table></div>
+  <td class="r">{{ c.discount|uah if c.discount else '—' }}</td><td class="r"><b>{{ c.amount|uah }}</b></td>
+  <td style="white-space:nowrap">{% set f = r.fis %}{% if not f %}<span class="fz fz-cb" title="Чек CleverBox — фіскалізація в CleverBox">CleverBox</span>{% else %}{% if f.url %}<a class="fz fz-{{ f.k }}" href="{{ f.url }}" target="_blank" rel="noopener" title="{{ f.h }}">✓ {{ f.t }}</a>{% else %}<a class="fz fz-{{ f.k }}" href="/sales/{{ c.sale.id }}" title="{{ f.h }}">{{ '✕ ' if f.k == 'error' else ('⚠ ' if f.k == 'none' else '') }}{{ f.t }}</a>{% endif %}{% if f.k == 'error' %}<div class="meta" style="color:var(--bad);white-space:normal;max-width:220px">{{ f.h }}</div>{% endif %}{% endif %}</td>
+  <td>{{ c.author or '' }}</td></tr>
+{% else %}<tr><td colspan="9" class="muted">Чеків немає. Чеки підтягуються з CleverBox під час синхронізації (кожні 2 години).</td></tr>{% endfor %}</tbody></table></div>
+<style>.fz{display:inline-block;padding:3px 9px;border-radius:999px;font:700 11.5px var(--sans);text-decoration:none}
+.fz-ok{background:#E3F1E5;color:#2E7D32}.fz-error{background:#FBE4E1;color:#B23B2E}.fz-none{background:#FDF0D9;color:#9A5B00}
+.fz-norro,.fz-test,.fz-cb{background:#E9E5DF;color:#5f5868}</style>

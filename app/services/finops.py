@@ -227,6 +227,24 @@ class CrmCheck:
         self.items = [{"item_type": i.kind if i.kind in ITEM_TYPES else "other", "item_name": i.name, "payd_amount": i.total,
                        "quantity": i.qty, "initiator_name": docs.get(i.doctor_id) or users.get(sale.created_by, "")} for i in its]
         self.payments = [{"payment_name": p.method, "amount": p.amount} for p in sale.payments]
+        self.fis = fiscal_state(sale)
+
+
+def fiscal_state(sale) -> dict:
+    """Стан фіскалізації чека каси CRM для списків: ok | test | norro | error | none (+ підказка й посилання на чек)."""
+    f = sale.fiscal if isinstance(sale.fiscal, dict) else {}
+    if f.get("fiscal_code"):
+        return {"k": "ok", "t": "Фіскалізовано", "h": f"Чек № {f.get('fiscal_code')}" + (f" · {f.get('rro_name')}" if f.get("rro_name") else ""),
+                "url": f.get("url")}
+    if f.get("test_sale"):
+        return {"k": "test", "t": "Тест", "h": "Тестовий чек — без фіскалізації"}
+    if f.get("skipped"):
+        return {"k": "norro", "t": "Без РРО", "h": "Оплата сертифікатом / бонусами — чек не потрібен"}
+    if f.get("no_rro"):
+        return {"k": "norro", "t": "Без РРО", "h": "Обрано «Без РРО» (готівка)"}
+    if f.get("error"):
+        return {"k": "error", "t": "Помилка", "h": "Checkbox: " + str(f.get("error"))[:200]}
+    return {"k": "none", "t": "Не фіскалізовано", "h": "Чек не відправлено в Checkbox — відкрийте чек і фіскалізуйте"}
 
 
 def crm_checks(db: Session, d_from: date, d_to: date, paid_only: bool = True, revenue: bool = False) -> list:
@@ -253,6 +271,22 @@ def revenue_checks(db: Session, a: datetime, b: datetime) -> list:
     return out
 
 
+def fiscal_counts(cs: list) -> dict:
+    out = {"ok": 0, "norro": 0, "problem": 0, "cb": 0, "problem_sum": 0.0}
+    for c in cs:
+        k = (getattr(c, "fis", None) or {}).get("k")
+        if k is None:
+            out["cb"] += 1
+        elif k == "ok":
+            out["ok"] += 1
+        elif k in ("error", "none"):
+            out["problem"] += 1
+            out["problem_sum"] = round(out["problem_sum"] + float(c.amount or 0), 2)
+        else:
+            out["norro"] += 1
+    return out
+
+
 def all_checks(db: Session, d_from: date, d_to: date) -> list:
     """Чеки CleverBox + продажі каси CRM (оплачені), новіші — першими."""
     return sorted(list(checks(db, d_from, d_to)) + crm_checks(db, d_from, d_to), key=lambda c: c.date, reverse=True)
@@ -271,7 +305,7 @@ def sales_rows(db: Session, cs: list[Check], q: str = "", staff: str = "") -> li
         if ql and not (p and __import__("app.services.search", fromlist=["x"]).match(ql, p.full_name)) and ql not in str(c.id) and \
                 not any(ql in i["name"].lower() for i in items) and ql not in ((p.phone or "") if p else ""):
             continue
-        out.append({"check": c, "patient": p, "lines": items, "pays": c.payments or []})
+        out.append({"check": c, "patient": p, "lines": items, "pays": c.payments or [], "fis": getattr(c, "fis", None)})
     return out
 
 
