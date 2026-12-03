@@ -8130,6 +8130,36 @@ async def stock_supplier_entity(request: Request, sid: int, user: User = Depends
     return RedirectResponse(_card_back(back, sid), 303)
 
 
+@app.post("/stock/suppliers/{sid:int}/delete")
+def stock_supplier_delete(sid: int, back: str = Form(""), del_password: str = Form(""),
+                          user: User = Depends(require("stock")), db: Session = Depends(db_dep)):
+    """Видалити постачальника, доданого помилково: лише якщо за ним немає товарів, документів, накладних і реалізації."""
+    from .models import Supplier, SupplierInvoice, ConsignLot
+    from sqlalchemy.exc import IntegrityError
+    err = _delpw(db, user, del_password, "supplier", "supplier", sid)
+    if err:
+        return RedirectResponse(_card_back(back, sid, err), 303)
+    x = db.get(Supplier, sid)
+    if not x:
+        return RedirectResponse("/stock?tab=suppliers", 303)
+    used = [lbl for lbl, n in (
+        ("товари", db.scalar(select(func.count()).select_from(Product).where(Product.supplier == x.name))),
+        ("документи складу", db.scalar(select(func.count()).select_from(StockDoc).where(StockDoc.supplier == x.name))),
+        ("накладні", db.scalar(select(func.count()).select_from(SupplierInvoice).where(SupplierInvoice.supplier == x.name))),
+        ("реалізація", db.scalar(select(func.count()).select_from(ConsignLot).where(ConsignLot.supplier == x.name)))) if n]
+    if used:
+        return RedirectResponse(_card_back(back, sid, "Видалити не можна — за постачальником є: " + ", ".join(used)), 303)
+    name = x.name
+    try:
+        db.delete(x)
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        return RedirectResponse(_card_back(back, sid, "Видалити не можна — за постачальником є повʼязані записи (рахунки / прайси)"), 303)
+    audit(db, "supplier.delete", "supplier", sid, user=user, name=name)
+    return RedirectResponse(_with_msg("/stock?tab=suppliers", f"Постачальника «{name}» видалено"), 303)
+
+
 @app.post("/stock/suppliers/{sid}/entity/{eid}/delete")
 def stock_supplier_entity_delete(sid: int, eid: int, back: str = Form(""), del_password: str = Form(""),
                                  user: User = Depends(require("stock")), db: Session = Depends(db_dep)):

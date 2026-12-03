@@ -35,7 +35,8 @@
       <label>Email<input name="email" value="{{ x.email or '' }}"></label>
       <label class="w">Умови: доставка, мін. замовлення, відстрочка<input name="terms" value="{{ x.terms or '' }}"></label>
       <label class="w">Нотатка<textarea name="note">{{ x.note or '' }}</textarea></label>
-      <div><button class="btn">Зберегти</button></div></form>{% endif %}
+      <div class="row" style="gap:8px"><button class="btn">Зберегти</button>
+        <button class="btn ghost" style="color:#B23B2E" formaction="/stock/suppliers/{{ x.id }}/delete" formnovalidate data-delpw="Видалити постачальника «{{ x.name }}»? Можна лише якщо за ним немає товарів, документів і накладних.">Видалити постачальника</button></div></form>{% endif %}
   </div>
 
   <div class="spm-sec"><div class="row between"><h3>Курс постачальника</h3>{% if x.fx_at %}<span class="small muted">оновлено {{ x.fx_at|dt('%d.%m.%Y %H:%M') }}</span>{% endif %}</div>

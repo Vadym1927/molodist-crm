@@ -180,7 +180,7 @@ WORDS = {
     "stock.reconcile_inventory": "Звірка інвентаризації", "stock.reconcile_refresh": "Оновлено звірку", "stock.reconcile_upload": "Завантажено файл звірки",
     "stock.reopen": "Документ складу повернуто в чернетку", "stock.restore": "Відновлено документ з архіву", "stock.send": "Документ надіслано",
     "stock.service_cost": "Змінено собівартість послуги", "stock.snapshot_cb": "Знімок залишків CleverBox", "stock.start": "Стартові залишки складу",
-    "stock.supplier_advance": "Аванс постачальнику", "supplier.consignment": "Змінено реалізацію постачальника", "supplier.entity_delete": "Видалено ФОП / юрособу постачальника",
+    "stock.supplier_advance": "Аванс постачальнику", "supplier.consignment": "Змінено реалізацію постачальника", "supplier.delete": "Видалено постачальника", "supplier.entity_delete": "Видалено ФОП / юрособу постачальника",
     "supplier.entity_save": "Збережено ФОП / юрособу постачальника", "supplier.fx": "Змінено валюту постачальника", "sync.manual": "Ручна синхронізація",
     "task.": "Дія із задачею", "task.generate": "Згенеровано задачі", "techcard.delete": "Видалено техкарту", "techcard.save": "Збережено техкарту",
     "techcards_import_cb": "Техкарти з CleverBox", "telephony.save": "Налаштування телефонії", "telephony.staff": "Номери співробітників у телефонії",

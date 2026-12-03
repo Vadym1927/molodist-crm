@@ -27,6 +27,8 @@ def _frames(exc: BaseException) -> list[str]:
 
 
 def record(path: str, method: str, user_name: str | None, exc: BaseException) -> dict:
+    if type(exc).__name__ == "CancelledError":      # завдання перервав перезапуск сервера (оновлення) — це не збій
+        return {}
     with _lock:
         return _record(path, method, user_name, exc)
 
