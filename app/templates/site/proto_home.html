@@ -158,7 +158,7 @@ window.mldsEv=function(n,p){ {% if c.ga4_id %}try{p=p||{};p.send_to='{{ c.ga4_id
       {% if lp.hero.offer and not lp_promo %}<p class="l-hpromo l-hoffer"><b>{{ lp.hero.offer.big }}</b><span>{{ lp.hero.offer.t }}{% if lp.hero.offer.old %} <s>{{ lp.hero.offer.old }}</s>{% endif %}</span></p>{% endif %}
       <p class="h-btns"><a class="btn" href="#zapys" data-interest="{{ lp.topic }}" data-modal="lp">{{ lp.hero.cta }}</a>{% if lp.hero.cta2_doc and ob_on and lp_doc and lp_doc[0].id %}<a class="h-ghost" href="{{ base }}/onlain-zapys?doctor={{ lp_doc[0].id }}">{{ lp.hero.cta2 }} {{ arrow() }}</a>{% elif not lp.hero.cta2_doc %}<a class="h-ghost" href="{{ lp.hero.cta2_href or '#yak-likuiemo' }}">{{ lp.hero.cta2 }} {{ arrow() }}</a>{% endif %}</p>
       {% if main_price and not lp.hero.no_price %}<p class="muted small">{{ lp.hero.price_label or 'Консультація BEAUTY PLAN Anti Acne' }} — {{ money(main_price) }}{% if lp_promo %} на першому візиті{% endif %}</p>{% endif %}</div>
-    <div class="im"><img src="{{ hero_img or st(lp.hero.img) }}" alt="{{ lp.hero.img_alt }}" fetchpriority="high" width="600" height="750" class="l-himg">
+    <div class="im"><img src="{{ hero_img or st(lp.hero.img) }}" alt="{{ lp.hero.img_alt }}" fetchpriority="high" width="600" height="750" class="l-himg"{% if lp.hero.ratio %} style="aspect-ratio:{{ lp.hero.ratio }};object-position:center"{% endif %}>
       {% if rev %}<a class="h-rate" href="#vidhuky"><b>{{ '%.1f'|format(rev.rating) }}</b><span>★★★★★<small>{{ rev.label or (rev.count ~ " відгуків у Google") }}</small></span></a>{% endif %}</div>
   </div><p class="h-word" aria-hidden="true">MOLODIST</p></section>
 
