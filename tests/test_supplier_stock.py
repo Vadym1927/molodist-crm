@@ -62,3 +62,10 @@ def test_apply_from_browser_and_stale():
         assert db.get(Product, a.id).site_info["backorder"] is True and "backorder" not in db.get(Product, b.id).site_info
         assert rep["ok"] == 2 and rep["on"] == ["Hydroclenz"] and rep["off"] == ["Saturate"]
         assert not ss.stale(db)
+
+
+def test_supplier_stock_endpoints_require_login():
+    from fastapi.testclient import TestClient
+    from app.main import app
+    c = TestClient(app)
+    assert c.get("/products/supplier-stock", follow_redirects=False).status_code in (302, 303, 401, 403)

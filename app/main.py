@@ -5887,6 +5887,14 @@ async def product_import_supplier(request: Request, user: User = Depends(require
     return RedirectResponse(_with_msg("/products?tab=care&wh=vitrina", f"Заведено товарів: {len(ok)}" + (f"; не вдалося: {len(bad)} — " + " | ".join(bad)[:300] if bad else ""), bool(bad)), 303)
 
 
+@app.get("/products/supplier-stock")
+def products_supplier_stock_list(user: User = Depends(require("products")), db: Session = Depends(db_dep)):
+    """Сторінки постачальника, які звіряємо (для щоденної перевірки з браузера), і остання звірка."""
+    from .services import supplier_stock as ss
+    c = ss.cfg(db)
+    return JSONResponse({"urls": sorted(set(ss.items(db, c).values())), "last_ok": c.get("last_ok"), "last": c.get("last")})
+
+
 @app.post("/products/supplier-stock")
 async def products_supplier_stock(request: Request, user: User = Depends(require("products")), db: Session = Depends(db_dep)):
     """Наявність у постачальника, зібрана в браузері: {"status": {url: InStock|OutOfStock}} → «під замовлення»; звіт власнику при змінах."""
