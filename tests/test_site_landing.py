@@ -292,3 +292,13 @@ def test_old_general_pages_redirect_home():
     from app.services import site_landing as sl
     for s in ("dermatology", "estetichna-dermatologiya", "hardwarecosmetology", "consultation-aparatnyy-masazh-stratosphere"):
         assert sl.REDIRECTS[s] == ""
+
+
+def test_lips_landing_and_redirects():
+    from fastapi.testclient import TestClient
+    from app.main import app
+    from app.services import site_landing as sl
+    assert sl.REDIRECTS["konturna-plastyka-hub"] == "konturna-plastyka-gub-kyiv"
+    with TestClient(app) as cl:
+        r = cl.get("/_site/konturna-plastyka-gub-kyiv")
+        assert r.status_code == 200 and "Контурна пластика губ у Києві" in r.text and "гіалуронідаз" in r.text.lower()
