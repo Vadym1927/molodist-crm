@@ -71,7 +71,7 @@
         <label style="display:grid;gap:3px;font-size:12px;color:#6b6575">Поповнили, ₴ (з ПДВ)<input name="amount" inputmode="decimal" style="height:38px;width:130px;margin:0"></label>
         <label style="display:grid;gap:3px;font-size:12px;color:#6b6575">Дата<input type="date" name="day" value="{{ today }}" style="height:38px;margin:0"></label>
         <button class="btn ghost" style="height:38px">Записати</button></form>
-      {% if b.topups %}<table class="ga-t" style="margin-top:8px">{% for x in b.topups[:6] %}<tr><td>{{ x.day.strftime('%d.%m.%Y') }}</td><td class="r">{{ u(x.amount) }} ₴</td><td class="r mini">на баланс {{ u(x.credited) }}</td><td class="mini">{{ {'bank':'банк','manual':'вручну','paycal':'календар'}.get(x.origin, x.origin) }}</td></tr>{% endfor %}</table>{% endif %}</div>
+      {% if b.topups %}<table class="ga-t" style="margin-top:8px">{% for x in b.topups %}<tr><td>{{ x.day.strftime('%d.%m.%Y') }}</td><td class="r">{{ u(x.amount) }} ₴</td><td class="r mini">на баланс {{ u(x.credited) }}</td><td class="mini" title="{{ x.ref or '' }} {{ x.note or '' }}">{{ {'bank':'банк','manual':'вручну','paycal':'календар'}.get(x.origin, x.origin) }}</td></tr>{% endfor %}</table>{% endif %}</div>
   </div></div>
 
 {% set pend = chs|selectattr('status', 'equalto', 'proposed')|list %}
