@@ -66,7 +66,7 @@
       {% if d.kind in ('supply','order','opening','return') %}<td class="r">{% if editable %}<input class="c" name="cost_{{ ln.id }}" value="{{ '%g'|format(ln.unit_cost) if ln.unit_cost is not none else '' }}" inputmode="decimal">{% else %}{{ ln.unit_cost|uah if ln.unit_cost else '—' }}{% endif %}
         {% set pc = (pchk or {}).get(ln.id) %}{% if pc %}<div class="small" style="margin-top:3px;white-space:nowrap;{{ 'color:#B23B2E;font-weight:700' if pc.bad else ('color:#B25E00' if pc.diff > 0 else ('color:#2E7D32' if pc.diff < 0 else 'color:var(--muted)')) }}"
           title="Попередня закупівля: {{ pc.old|uah }} за {{ p.unit or 'од.' }}">{% if pc.bad %}⚠ ×{{ pc.x }} від минулої ({{ pc.old|uah }}) — перевірте одиниці{% elif pc.diff %}було {{ pc.old|uah }} · {{ '+' if pc.diff > 0 }}{{ pc.diff|uah }} ({{ '+' if pc.pct > 0 }}{{ pc.pct }}%){% else %}як минулого разу{% endif %}</div>{% endif %}</td>
-        <td class="r">{{ ((ln.qty or 0) * (ln.unit_cost or 0))|uah if ln.unit_cost else '—' }}</td>{% endif %}
+        <td class="r">{% if editable %}<input class="c sm" name="sum_{{ ln.id }}" value="{{ '%.2f'|format((ln.qty or 0) * ln.unit_cost) if ln.unit_cost is not none else '' }}" inputmode="decimal" title="Загальна сума рядка — ціна за одиницю перерахується сама">{% else %}{{ ((ln.qty or 0) * (ln.unit_cost or 0))|uah if ln.unit_cost else '—' }}{% endif %}</td>{% endif %}
       {% if d.kind=='supply' %}<td>{% if editable %}<input name="exp_{{ ln.id }}" value="{{ ln.expiry_date|dt('%d.%m.%Y') if ln.expiry_date else '' }}" placeholder="дд.мм.рррр" inputmode="numeric" style="width:130px;text-align:center" title="Напр. 31.12.2027, 12.2027 або 12/27">{% else %}{{ ln.expiry_date|dt('%d.%m.%Y') if ln.expiry_date else '—' }}{% endif %}</td>{% endif %}
       {% if d.kind in ('transfer','writeoff') or (d.kind=='return' and d.reason!='patient') %}<td>{% set opts = lot_opts.get(p.id, []) %}{% if editable %}
         <select name="exp_{{ ln.id }}" style="height:36px;min-width:190px">
@@ -189,5 +189,13 @@ function invPrint(a){const sel=[...document.querySelectorAll('input[name=inv_bra
   const u=new URL(a.href,location.href);u.searchParams.delete('brand');sel.forEach(b=>u.searchParams.append('brand',b));window.open(u.toString(),'_blank');return false;}
 function invFilter(){const sel=[...document.querySelectorAll('input[name=inv_brand]:checked')].map(c=>c.value.toLowerCase());
   document.querySelectorAll('tr.lnr').forEach(tr=>{tr.hidden=sel.length>0&&!sel.includes(tr.dataset.brand)});}
+</script>
+<script>/* ціна ↔ сума рядка: змінюєте одне — інше перераховується */
+(function(){function n(v){v=String(v||'').replace(/\s/g,'').replace(',','.');return v===''?NaN:+v}
+  function f(x,d){return isNaN(x)?'':String(+x.toFixed(d))}
+  document.querySelectorAll('tr.lnr').forEach(function(tr){var q=tr.querySelector('input.q'),c=tr.querySelector('input.c:not(.sm)'),s=tr.querySelector('input.sm');if(!q||!c||!s)return;
+    function bySum(){var Q=n(q.value),S=n(s.value);if(Q>0&&!isNaN(S))c.value=f(S/Q,4)}
+    function byCost(){var Q=n(q.value),C=n(c.value);if(!isNaN(Q)&&!isNaN(C))s.value=(Q*C).toFixed(2)}
+    s.addEventListener('input',bySum);c.addEventListener('input',byCost);q.addEventListener('input',byCost)})})();
 </script>
 {% endblock %}
