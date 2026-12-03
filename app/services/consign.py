@@ -474,3 +474,60 @@ def mark_doc(db: Session, doc, on: bool) -> str:
     doc.consign = None
     db.commit()
     return sup
+
+
+# ---------- повернення постачальнику: непродані банки зникають з «На реалізації» (борг — лише за продане, не змінюється) ----------
+def _ret_key(doc_id: int) -> str:
+    return f"consign_return:{doc_id}"
+
+
+def apply_return(db: Session, doc, commit: bool = False) -> list[dict]:
+    """Проведене повернення постачальнику під реалізацію → зменшити к-сть у поставках (від найстаріших, де є непродані).
+    Що саме зменшено — у SyncState `consign_return:<id>` (щоб скасування документа повернуло все назад; повторно не застосовується)."""
+    if doc.kind != "return" or doc.reason == "patient" or not (doc.supplier or "").strip() or db.get(SyncState, _ret_key(doc.id)):
+        return []
+    sup = next((n for n in suppliers(db) if n.lower() == doc.supplier.strip().lower()), None)
+    if not sup:
+        return []
+    need: dict[int, float] = defaultdict(float)
+    for ln in doc.lines:
+        need[ln.product_id] += float(ln.qty or 0)
+    done = []
+    for l in sorted(lots(db, sup), key=lambda x: (x.inv_date, x.id)):
+        left, q = round(l.qty - (l.sold or 0), 4), need.get(l.product_id or 0, 0)
+        if left <= 1e-9 or q <= 1e-9:
+            continue
+        take = min(left, q)
+        l.qty = round(l.qty - take, 4)
+        need[l.product_id] = round(q - take, 4)
+        done.append({"lot": l.id, "qty": take, "invoice": l.invoice, "name": l.name, "cost": l.cost})
+    db.merge(SyncState(key=_ret_key(doc.id), value=json.dumps(done, ensure_ascii=False), updated_at=datetime.utcnow()))
+    if commit:
+        db.commit()
+    return done
+
+
+def revert_return(db: Session, doc) -> None:
+    st = db.get(SyncState, _ret_key(doc.id))
+    if not st:
+        return
+    try:
+        rows = json.loads(st.value or "[]")
+    except ValueError:
+        rows = []
+    for r in rows:
+        l = db.get(ConsignLot, r.get("lot"))
+        if l:
+            l.qty = round(l.qty + float(r.get("qty") or 0), 4)
+    db.delete(st)
+
+
+def backfill_returns(db: Session, since: date) -> int:
+    """Повернення, проведені до появи цього звʼязку (з дати since), — застосувати один раз."""
+    from ..models import StockDoc
+    n = 0
+    for d in db.scalars(select(StockDoc).where(StockDoc.kind == "return", StockDoc.status == "posted", StockDoc.doc_date >= since,
+                                               StockDoc.archived_at.is_(None))):
+        n += 1 if apply_return(db, d) else 0
+    db.commit()
+    return n

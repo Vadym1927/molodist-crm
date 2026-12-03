@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import threading
 import time
 import traceback
 from datetime import datetime
@@ -13,6 +14,7 @@ from ..models import SessionLocal, SyncState
 log = logging.getLogger("errlog")
 KEY, KEEP = "error_log", 150
 _sent: dict[str, float] = {}
+_lock = threading.Lock()         # записи йдуть з окремих потоків — по одному, щоб не губити рядки й не дублювати Telegram
 
 
 def _frames(exc: BaseException) -> list[str]:
@@ -25,6 +27,11 @@ def _frames(exc: BaseException) -> list[str]:
 
 
 def record(path: str, method: str, user_name: str | None, exc: BaseException) -> dict:
+    with _lock:
+        return _record(path, method, user_name, exc)
+
+
+def _record(path: str, method: str, user_name: str | None, exc: BaseException) -> dict:
     row = {"at": datetime.now().strftime("%d.%m.%Y %H:%M:%S"), "path": path[:200], "method": method, "user": user_name or "",
            "type": type(exc).__name__, "msg": str(exc)[:300], "where": _frames(exc)}
     try:
