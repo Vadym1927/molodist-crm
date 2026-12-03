@@ -34,6 +34,8 @@ TOPICS = {"akne": {"reel": r"чотири фактор|4 фактор", "reel2":
           "strat": {"reel": r"(?!x)x", "reel_code": "DUl0NEpiHFh", "reel_owner": "dr.darya_kolgan", "posts": r"stratosphere|стратосфер", "ba": r".", "limit": 100},   # усі фото про STRATOSPHERE; невдалі власник ховає
           "bp": {"reel": r"beauty\s*plan(?!\s*anti)|бюті[\s-]?план", "posts": r"(?!x)x", "ba": r"(?!x)x", "opt_in": True},
           # сторінка BEAUTY PLAN (/beauty-plan): рілс Дарʼї про власний план (власник 03.12), замість рілса з головної
+          # сторінка «Видалення родимок»: відео за кодом (власник 03.12)
+          "moles": {"reel": r"(?!x)x", "reel_code": "C6Ou4lItzvm", "reel_owner": "dr.darya_kolgan", "posts": r"(?!x)x", "ba": r"(?!x)x"},
           "bpl": {"reel": r"(?!x)x", "reel_code": "DgcwsS-T5UK", "reel_owner": "dr.darya_kolgan", "posts": r"(?!x)x", "ba": r"(?!x)x"}}
 
 

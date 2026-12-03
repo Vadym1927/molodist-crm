@@ -10069,6 +10069,23 @@ def _tilda_resp(request: Request, db: Session, path, status: int = 200):
     return r
 
 
+@app.get("/settings/site/tilda-old", response_class=HTMLResponse)
+def settings_site_tilda_old(request: Request, slug: str = "", user: User = Depends(require("users")), db: Session = Depends(db_dep)):
+    """Стара сторінка з архіву Tilda (навіть якщо адресу вже зайняла нова сторінка) — щоб забрати фото й тексти."""
+    from .services import tilda_site as ts
+    import html as _h
+    if slug:
+        tp = ts.page_file(db, slug)
+        if not tp:
+            raise HTTPException(404)
+        r = HTMLResponse(ts.render(db, tp, "/_site"))
+        r.headers["X-Robots-Tag"] = "noindex, nofollow"
+        return r
+    m = (ts.cfg(db) or {}).get("map") or {}
+    rows = "".join(f'<li><a href="?slug={_h.escape(k)}">{_h.escape(k)}</a> — {_h.escape(v)}</li>' for k, v in sorted(m.items()))
+    return HTMLResponse(f"<!doctype html><meta charset=utf-8><title>Архів Tilda</title><ul>{rows}</ul>", headers={"X-Robots-Tag": "noindex"})
+
+
 @app.get("/_site/crop/{name}", include_in_schema=False)
 def site_crop(name: str):
     """Фото «до / після», вирізане з картки архіву Tilda (кеш на диску)."""
