@@ -74,6 +74,8 @@ for _n in ("st-hero-ba.webp", "st-f-after.webp", "st-f-card5.webp", "st-f-proc.w
 BRIGHT = {"st-hero-room.webp": 1.35}
 CROPS["st-hero-room.webp"] = ("images/tild6565-3932-4739-b837-303932623838__photo_2025-12-18_133.jpeg", (0.0, 0.0, 1.0, 1.0))
 NO_WM.add("st-hero-room.webp")
+CROPS["st-hero-reel.webp"] = ("igreel:strat", (0.0, 0.0, 1.0, 0.62))   # кабінет зі Stratosphere — обкладинка рілса (без субтитрів унизу)
+NO_WM.add("st-hero-reel.webp")
 CROPS["st-hero.webp"] = ("images/tild6565-3932-4739-b837-303932623838__photo_2025-12-18_133.jpeg", (0.0, 0.0, 1.0, 1.0))   # процедура STRATOSPHERE
 NO_WM.add("st-hero.webp")
 NAME_RE = re.compile(r"^[a-z0-9-]{2,40}\.webp$")
@@ -98,6 +100,15 @@ def path(name: str) -> Path | None:
     if rel.startswith("media:"):                     # джерело — медіатека сайту
         from . import site_pages as _sp
         src = _sp.media_dir() / rel[6:]
+    elif rel.startswith("igreel:"):                   # обкладинка поточного рілса теми (files/site_ig)
+        from . import site_ig_assets as _ia
+        r_ = (_ia.state_ro(rel[7:]) or {}).get("reel") or {}
+        if not r_.get("poster"):
+            return None
+        src = _ia.folder() / r_["poster"]
+        out = folder() / f"v{VER}-{r_['poster'][:-4]}-{name}"
+        if out.is_file():
+            return out
     elif rel.startswith("ig:"):                       # джерело — фото, забрані з Instagram (files/site_ig)
         from . import site_ig_assets as _ia
         src = _ia.folder() / rel[3:]

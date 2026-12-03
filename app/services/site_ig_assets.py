@@ -30,8 +30,11 @@ TOPICS = {"akne": {"reel": r"чотири фактор|4 фактор", "reel2":
           # сторінка «Зморшки й вікові зміни»: конкретні публікації (кейси контурної пластики) — за кодом з посилання
           "zmorshky": {"reel": r"(?!x)x", "posts": r"(?!x)x", "ba": r"(?!x)x", "codes": ["Dbpt1PsiFuY", "DTyZqaBDEbQ"], "opt_in": True},
           # сторінка «Апаратний масаж STRATOSPHERE»: «до / після» з публікацій про стратосферу
-          "strat": {"reel": r"(?!x)x", "posts": r"stratosphere|стратосфер", "ba": r".", "limit": 100},   # усі фото про STRATOSPHERE; невдалі власник ховає
-          "bp": {"reel": r"beauty\s*plan(?!\s*anti)|бюті[\s-]?план", "posts": r"(?!x)x", "ba": r"(?!x)x", "opt_in": True}}
+          # рілс — конкретний, за кодом з посилання (власник 03.12); його обкладинка — головне фото сторінки
+          "strat": {"reel": r"(?!x)x", "reel_code": "DUl0NEpiHFh", "posts": r"stratosphere|стратосфер", "ba": r".", "limit": 100},   # усі фото про STRATOSPHERE; невдалі власник ховає
+          "bp": {"reel": r"beauty\s*plan(?!\s*anti)|бюті[\s-]?план", "posts": r"(?!x)x", "ba": r"(?!x)x", "opt_in": True},
+          # сторінка BEAUTY PLAN (/beauty-plan): рілс Дарʼї про власний план (власник 03.12), замість рілса з головної
+          "bpl": {"reel": r"(?!x)x", "reel_code": "DgcwsS-T5UK", "posts": r"(?!x)x", "ba": r"(?!x)x"}}
 
 
 def folder() -> Path:
@@ -46,6 +49,13 @@ def state(db: Session) -> dict:
         return json.loads(st.value) if st and st.value else {}
     except ValueError:
         return {}
+
+
+def state_ro(topic: str) -> dict:
+    """Стан теми без сесії (для генерації обрізок)."""
+    from ..models import SessionLocal
+    with SessionLocal() as db:
+        return state(db).get(topic) or {}
 
 
 def _save(db: Session, st: dict) -> None:
@@ -125,6 +135,9 @@ def refresh(db: Session, topic: str = "akne", http=None) -> dict:
     cur = st.get(topic) or {}
     try:
         data = _list(db, http, t.get("limit", 60)) if not t.get("codes") else _find(db, http, t["codes"])
+        if t.get("reel_code"):                       # рілс за кодом — першим, навіть якщо його немає серед останніх
+            rc = [m for m in data if t["reel_code"] in (m.get("permalink") or "")] or _find(db, http, [t["reel_code"]])
+            data = rc + [m for m in data if m not in rc]
     except Exception as e:  # noqa: BLE001
         cur["error"] = re.sub(r"access_token=[^&\s]+", "access_token=…", str(e))[:300]
         st[topic] = cur
@@ -139,7 +152,8 @@ def refresh(db: Session, topic: str = "akne", http=None) -> dict:
         mid = re.sub(r"\D", "", str(m.get("id") or ""))
         if not mid:
             continue
-        if reel is None and m.get("media_type") == "VIDEO" and re.search(t["reel"], cap, re.I) and m.get("media_url"):
+        is_rc = bool(t.get("reel_code")) and t["reel_code"] in (m.get("permalink") or "")
+        if reel is None and m.get("media_type") == "VIDEO" and (is_rc or re.search(t["reel"], cap, re.I)) and m.get("media_url"):
             v, p = d / f"{topic}-reel-{mid}.mp4", d / f"{topic}-reel-{mid}.jpg"
             try:
                 ok = v.is_file() or _video(http, m["media_url"], v)

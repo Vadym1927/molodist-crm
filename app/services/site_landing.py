@@ -903,7 +903,10 @@ STRAT = {
     "slug": "aparatnyy-masazh-stratosphere",          # та сама адреса, що й на Tilda — SEO не губиться
     "key": "strat",
     "topic": "Апаратний масаж",
-    "order": ["lhero", "facts", "pain", "about", "cases", "process", "procs", "ldoctor", "reviews", "booking", "faq", "contacts"],
+    "order": ["lhero", "facts", "pain", "about", "reel", "cases", "process", "procs", "ldoctor", "reviews", "booking", "faq", "contacts"],
+    "reel_tx": {"eyebrow": "Відео з MOLODIST", "title": "Переваги апаратного масажу Stratosphere",
+                "text": "Показуємо кабінет, апарат і як проходить процедура — щоб ви знали, чого очікувати на першому візиті.",
+                "ratio": "9/16", "btn": "Записатися"},
     "seo": {"title": "Апаратний масаж Stratosphere у Києві — набряки, целюліт, тонус шкіри | MOLODIST",
             "desc": "Апаратний масаж Stratosphere: зменшує набряки, покращує тонус і рельєф шкіри живота, стегон і сідниць. "
                     "Без болю й синців, 50 або 80 хв. Перший візит — 1 500 ₴. Київ.",
@@ -918,7 +921,7 @@ STRAT = {
                      "покращує тонус і рельєф шкіри. Без болю, вакууму й синців. Перший візит — 1 500 ₴, щоб ви могли оцінити результат.",
              "cta": "Записатися за 1 500 ₴", "cta2": "Результати", "cta2_href": "#rezultaty",
              "offer": {"big": "1 500 ₴", "t": "перший візит · 50 хв", "old": "1 800 ₴"},
-             "media": [], "crop": "st-hero-room.webp", "img": "c-massage.webp", "og": "og-home.webp", "no_price": True,
+             "media": [], "crop": "st-hero-reel.webp", "img": "c-massage.webp", "og": "og-home.webp", "no_price": True,
              "img_alt": "Апаратний масаж Stratosphere у MOLODIST, Київ"},
     "facts": [("Перший візит — 1 500 ₴", "Повна процедура 50 хв замість 1 800 ₴, щоб ви оцінили ефект на собі", "st-f-1500.webp"),
               ("Без болю й синців", "Без вакуумного захоплення шкіри — після процедури немає синців і судинної сітки", "st-f-nopain.webp"),
@@ -995,7 +998,7 @@ STRAT = {
 
 BP = {
     "slug": "beauty-plan",                            # нова сторінка; стара /beautyplan поки лишається як є (рішення власника 02.12)
-    "key": "bp",
+    "key": "bpl",                                     # рілс — тема IG «bpl» (окремо від блоку на головній)
     "topic": "Консультація BEAUTY PLAN",
     "order": ["lhero", "facts", "pain", "about", "reel", "process", "cases", "consult", "ldoctor", "reviews", "booking", "faq", "contacts"],
     "seo": {"title": "BEAUTY PLAN — персональний план догляду й процедур від лікаря, Київ | MOLODIST",
@@ -1039,8 +1042,9 @@ BP = {
                         ("Intensive · онлайн + приїзд", "Для тих, хто живе не в Києві: онлайн-консультація, потім короткий приїзд, "
                                                         "за який реалізуємо план — щоб ефективно спланувати час і ресурси.")]},
     "reel": {"file": "syrova-bp.mp4", "poster": "syrova-bp-poster.webp", "url": ""},
-    "reel_tx": {"eyebrow": "Відео з консультації", "title": "Як проходить BEAUTY PLAN",
-                "text": "Лікар Софія Сирова показує, з чого складається консультація: діагностика, розбір запиту й план, який пацієнт забирає з собою.",
+    "reel_tx": {"eyebrow": "Відео від лікаря", "title": "Мій BEAUTY PLAN у 30+",
+                "text": "Лікар Дарʼя Колган склала BEAUTY PLAN для себе: що входить у план для якості шкіри й для структур обличчя "
+                        "і скільки коштує кожен напрямок.",
                 "ratio": "9/16"},
     "process": {"title": "Як проходить BEAUTY PLAN",
                 "text": "Консультація триває до 2 годин — ми не поспішаємо, бо це основа всієї подальшої роботи.",
