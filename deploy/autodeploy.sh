@@ -30,7 +30,27 @@ notify() {
 git fetch -q origin "$BRANCH" 2>>"$LOG" || { log "git fetch не вдався"; exit 1; }
 OLD="$(git rev-parse HEAD)"
 NEW="$(git rev-parse "origin/$BRANCH")"
-[ "$OLD" = "$NEW" ] && exit 0
+if [ "$OLD" = "$NEW" ]; then
+  # Сторож: нових комітів немає, але CRM не відповідає два запуски поспіль (~3–6 хв) — перезапуск app, не частіше ніж раз на 15 хв.
+  WD=/var/tmp/molodist-watchdog
+  if curl -fsS -m 10 "$HEALTH_URL" >/dev/null 2>&1 || { sleep 5; curl -fsS -m 10 "$HEALTH_URL" >/dev/null 2>&1; }; then
+    rm -f "$WD.fail"
+  else
+    N=$(( $(cat "$WD.fail" 2>/dev/null || echo 0) + 1 )); echo "$N" > "$WD.fail"
+    LAST=$(cat "$WD.last" 2>/dev/null || echo 0); NOW=$(date +%s)
+    if [ "$N" -ge 2 ] && [ $(( NOW - LAST )) -ge 900 ]; then
+      echo "$NOW" > "$WD.last"; rm -f "$WD.fail"
+      docker compose restart app >>"$LOG" 2>&1
+      sleep 25
+      if curl -fsS -m 10 "$HEALTH_URL" >/dev/null 2>&1; then
+        notify "♻️ CRM не відповідала — перезапущено автоматично, працює."
+      else
+        notify "🆘 CRM не відповідає і після автоматичного перезапуску. Потрібна перевірка: cd $APP_DIR && sudo docker compose logs app"
+      fi
+    fi
+  fi
+  exit 0
+fi
 # цей коміт уже відкочувався — чекаємо наступного
 [ -f .autodeploy-skip ] && [ "$(cat .autodeploy-skip)" = "$NEW" ] && exit 0
 

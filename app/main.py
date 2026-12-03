@@ -1030,9 +1030,15 @@ async def unhandled_exc(request: Request, exc: Exception):
     """Будь-який необроблений збій: у журнал збоїв + зрозуміла сторінка замість «Internal Server Error»."""
     from .services import errlog
     user = getattr(request.state, "user", None)
-    try:
-        errlog.record(request.url.path + (("?" + request.url.query) if request.url.query else ""), request.method,
-                      getattr(user, "name", None), exc)
+    try:                        # в окремому потоці: запис у БД і Telegram не мають зупиняти цикл подій (усі запити)
+        import threading
+        try:
+            uname = getattr(user, "name", None)
+        except Exception:       # noqa: BLE001
+            uname = None
+        threading.Thread(target=errlog.record, daemon=True,
+                         args=(request.url.path + (("?" + request.url.query) if request.url.query else ""), request.method,
+                               uname, exc)).start()
     except Exception:           # noqa: BLE001
         pass
     msg = "Сталася помилка. Ми вже її бачимо в журналі збоїв — спробуйте ще раз або поверніться назад."

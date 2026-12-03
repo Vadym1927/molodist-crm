@@ -606,7 +606,9 @@ def _engine():
             from sqlalchemy.pool import StaticPool
             return create_engine(url, connect_args={"check_same_thread": False}, poolclass=StaticPool)
         return create_engine(url, connect_args={"check_same_thread": False})
-    return create_engine(url, pool_pre_ping=True)
+    # Запити обробляються в ~40 потоках; пул мусить бути більший за них (плюс фонові завдання), інакше при сплеску
+    # відвідувачів потоки чекають зʼєднання, а ті, хто його тримає, не можуть його повернути — сервер зависає.
+    return create_engine(url, pool_pre_ping=True, pool_size=30, max_overflow=40, pool_timeout=15, pool_recycle=1800)
 
 
 engine = _engine()
