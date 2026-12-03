@@ -74,6 +74,14 @@ for _n in ("st-hero-ba.webp", "st-f-after.webp", "st-f-card5.webp", "st-f-proc.w
 BRIGHT = {"st-hero-room.webp": 1.35}
 CROPS["st-hero-room.webp"] = ("images/tild6565-3932-4739-b837-303932623838__photo_2025-12-18_133.jpeg", (0.0, 0.0, 1.0, 1.0))
 NO_WM.add("st-hero-room.webp")
+# сторінка «Видалення родимок»: фото зі старих сторінок Tilda (лише руки лікаря, без облич)
+for _n, _f, _b in (("ml-anest.webp", "tild3265-6366-4433-b733-393266366239__photo_2023-12-13_183.jpeg", (0.0, 0.0, 1.0, 1.0)),
+                   ("ml-remove.webp", "tild3666-3238-4661-b931-346230303564__photo_2023-12-13_182.jpeg", (0.0, 0.0, 1.0, 1.0)),
+                   ("ml-remove2.webp", "tild6538-6362-4434-b534-373734636135__photo_2023-12-13_182.jpeg", (0.0, 0.0, 1.0, 1.0)),
+                   ("ml-care.webp", "tild6631-3763-4831-a563-643666633239__photo_2023-12-13_182.jpeg", (0.0, 0.0, 1.0, 1.0)),
+                   ("ml-dscope.webp", "tild6539-3562-4833-b061-323535633061__san_4983.jpg", (0.0, 0.0, 1.0, 1.0)),
+                   ("ml-dscope2.webp", "tild6339-3365-4966-a339-373234623461____2023-12-13__153743.png", (0.0, 0.0, 1.0, 1.0))):
+    CROPS[_n] = ("images/" + _f, _b)
 CROPS["st-hero-reel.webp"] = ("igreel:strat", (0.0, 0.0, 1.0, 0.62))   # кабінет зі Stratosphere — обкладинка рілса (без субтитрів унизу)
 NO_WM.add("st-hero-reel.webp")
 CROPS["st-hero.webp"] = ("images/tild6565-3932-4739-b837-303932623838__photo_2025-12-18_133.jpeg", (0.0, 0.0, 1.0, 1.0))   # процедура STRATOSPHERE
