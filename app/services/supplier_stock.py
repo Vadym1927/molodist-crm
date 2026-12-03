@@ -15,6 +15,7 @@ import time
 from datetime import datetime
 
 import httpx
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..models import Product, SyncState
@@ -65,6 +66,16 @@ def cfg(db: Session) -> dict:
     return c
 
 
+def items(db: Session, c: dict) -> dict[str, str]:
+    """Звірені вручну + усі товари, у картці яких указано сторінку постачальника (картка має пріоритет)."""
+    out = dict(c.get("items") or {})
+    for p in db.scalars(select(Product).where(Product.site_info.is_not(None))):
+        u = (p.site_info or {}).get("supplier_url")
+        if u:
+            out[str(p.id)] = u
+    return out
+
+
 def save(db: Session, c: dict) -> None:
     st = db.get(SyncState, KEY) or SyncState(key=KEY)
     st.value = json.dumps(c, ensure_ascii=False)
@@ -92,7 +103,7 @@ def run(db: Session, http: httpx.Client | None = None, pause: float = 1.5) -> di
         return {"skipped": True}
     http = http or httpx.Client(timeout=25, follow_redirects=True, headers={"User-Agent": UA, "Accept-Language": "uk"})
     rep = {"ok": 0, "failed": [], "on": [], "off": [], "at": datetime.now().isoformat(timespec="minutes"), "status": {}}
-    for i, (k, url) in enumerate(c["items"].items()):
+    for i, (k, url) in enumerate(items(db, c).items()):
         p = db.get(Product, int(k))
         if not p:
             continue
@@ -130,7 +141,7 @@ def text(rep: dict) -> str | None:
     """Звіт власнику — лише коли щось змінилось або сайт постачальника не відкрився."""
     if rep.get("skipped") or not (rep["on"] or rep["off"] or rep["failed"]):
         return None
-    out = ["<b>Наявність Mediceuticals у постачальника</b>"]
+    out = ["<b>Наявність товарів у постачальника</b>"]
     if rep["on"]:
         out.append("З'явились → «під замовлення» на сайті: " + "; ".join(rep["on"]))
     if rep["off"]:

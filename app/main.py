@@ -5718,6 +5718,11 @@ async def product_site_save(pid: int, request: Request, user: User = Depends(req
             si["backorder"] = True
         else:
             si.pop("backorder", None)
+        su = str(f.get("supplier_url") or "").strip()[:500]
+        if su.startswith(("http://", "https://")):
+            si["supplier_url"] = su
+        elif f.get("supplier_url") is not None:
+            si.pop("supplier_url", None)
         if f.get("no_feed"):
             si["no_feed"] = True
         else:

@@ -38,3 +38,13 @@ def test_supplier_stock_default_mapping():
     with SessionLocal() as db:
         c = ss.cfg(db)
         assert len(c["items"]) == 22 and all(u.startswith("https://mediceuticals.com.ua/") for u in c["items"].values())
+
+
+def test_supplier_url_from_product_card():
+    with SessionLocal() as db:
+        p = Product(name="Define", name_norm="define", brand="Mediceuticals", site_info={"slug": "d", "supplier_url": "https://x.ua/a/"})
+        db.add(p); db.commit()
+        ss.save(db, {"on": True, "items": {}})
+        rep = ss.run(db, http=_client(), pause=0)
+        db.expire_all()
+        assert db.get(Product, p.id).site_info.get("backorder") is True and rep["on"] == ["Define"]
