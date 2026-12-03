@@ -1127,7 +1127,9 @@ BP = {
 LANDINGS = {ACNE["slug"]: ACNE, PIGMENT["slug"]: PIGMENT, LASER["slug"]: LASER, SKIN["slug"]: SKIN, ZMORSHKY["slug"]: ZMORSHKY, PRICE["slug"]: PRICE, SYROVA["slug"]: SYROVA, MOLES["slug"]: MOLES, STRAT["slug"]: STRAT, BP["slug"]: BP}
 
 # Старі сторінки Tilda, які зібрано в одну нову: постійне перенаправлення (301) — Google переносить накопичену вагу на нову адресу.
-REDIRECTS = {"dermatoskopiya": "vydalennia-rodymok", "ipl-therapy": PIGMENT["slug"], "fotoomolodzhennya-ipl": PIGMENT["slug"], "lazerne-vydalennya-sudyn": PIGMENT["slug"],
+REDIRECTS = {"dermatology": "", "estetichna-dermatologiya": "", "hardwarecosmetology": "",      # старі загальні сторінки — на головну (власник 03.12)
+             "consultation-aparatnyy-masazh-stratosphere": "",
+             "dermatoskopiya": "vydalennia-rodymok", "ipl-therapy": PIGMENT["slug"], "fotoomolodzhennya-ipl": PIGMENT["slug"], "lazerne-vydalennya-sudyn": PIGMENT["slug"],
              "likuvannya-sudin": PIGMENT["slug"], "likuvannya-rozatsea": PIGMENT["slug"], "likuvannya-akne-ipl": PIGMENT["slug"],
              "consultation-lazerna-epilyatsiya": LASER["slug"], "udalenie-papilom": "vydalennia-rodymok",
              "kosmetologiya": SKIN["slug"], "daryakolgan": "dr-kolgan/"}
