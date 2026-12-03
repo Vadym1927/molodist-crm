@@ -269,6 +269,20 @@ async def job_competitors():
     jobs.start("Моніторинг конкурентів", _competitors_job)
 
 
+async def job_supplier_stock():
+    """Щоранку: наявність Mediceuticals на сайті постачальника → «під замовлення» в інтернет-магазині, звіт власнику при змінах."""
+    def _run():
+        from .services import alerts as _al, supplier_stock as ss
+        with SessionLocal() as db:
+            msg = ss.text(ss.run(db))
+        if msg:
+            _al.send(msg)
+    try:
+        await asyncio.to_thread(_run)
+    except Exception:              # noqa: BLE001
+        log.exception("supplier stock failed")
+
+
 async def job_price_monitor():
     """Щогодини: ціни після синку CleverBox / поставок — зони подорожчання й сповіщення."""
     def _run():
@@ -845,6 +859,7 @@ async def lifespan(app: FastAPI):
         sched.add_job(job_reconcile, "cron", hour=9, minute=0)
         sched.add_job(job_amort, "cron", day="1,16", hour=0, minute=5)    # одразу після кінця півмісяця
         sched.add_job(job_shop, "cron", hour=6, minute=40)
+        sched.add_job(job_supplier_stock, "cron", hour=6, minute=50)
         sched.add_job(job_energy, "cron", hour="0,6,12,18", minute=7)
         sched.add_job(job_energy_report, "cron", hour=8, minute=0)
         sched.add_job(job_paycal, "cron", hour=9, minute=0)
