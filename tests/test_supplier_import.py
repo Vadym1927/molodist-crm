@@ -1,0 +1,35 @@
+import httpx
+
+from app.models import Product, ProductFile, SessionLocal
+from app.services import supplier_import as si
+
+PAGE = """<html><head><meta property="og:image" content="/content/images/1/1800x1800/1.webp"></head><body>
+<h1> Шампунь Mediceuticals X-Derma, 250 мл </h1><span>Артикул</span> 54004
+<link itemprop="availability" href="https://schema.org/InStock"><meta itemprop="price" content="1495.00">
+<div itemprop="description" class="x"><p style="color:red">Для сухої шкіри голови.</p><ul><li>PureZero</li></ul><script>x()</script></div></body></html>"""
+
+
+def _http():
+    def h(r):
+        if r.url.path.endswith(".webp"):
+            return httpx.Response(200, content=b"\x00" * 5000, headers={"content-type": "image/webp"})
+        return httpx.Response(200, text=PAGE)
+    return httpx.Client(transport=httpx.MockTransport(h))
+
+
+def test_import_from_supplier_page():
+    with SessionLocal() as db:
+        p = si.create(db, "https://mediceuticals.com.ua/x-derma/", brand="Mediceuticals", cats=set(), sale_pct=10,
+                      sale_until="2026-12-31", push=True, http=_http())
+        p = db.get(Product, p.id)
+        s = p.site_info
+        assert p.name == "Шампунь Mediceuticals X-Derma, 250 мл" and p.sku == "54004" and p.price_manual == 1495.0
+        assert p.warehouse == "vitrina" and p.site_on and s["backorder"] and s["push"] and s["sale"]["pct"] == 10
+        assert s["supplier_url"] == "https://mediceuticals.com.ua/x-derma/" and s["slug"]
+        assert "PureZero" in s["short_description"] and "style" not in s["short_description"] and "<script" not in s["short_description"]
+        assert db.query(ProductFile).filter_by(product_id=p.id, kind="photo").count() == 1
+        try:
+            si.create(db, "https://mediceuticals.com.ua/x-derma/", brand="M", cats=set(), http=_http())
+            raise AssertionError("дубль")
+        except si.ImportError_:
+            pass

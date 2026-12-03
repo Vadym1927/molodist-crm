@@ -5837,6 +5837,32 @@ async def product_files_import_cb(request: Request, user: User = Depends(require
     return {"ok": True, "job": job.id, "files": len(rows)}
 
 
+@app.post("/products/import-supplier")
+async def product_import_supplier(request: Request, user: User = Depends(require("products")), db: Session = Depends(db_dep)):
+    """Завести товари зі сторінок постачальника (по одному посиланню в рядку): вітрина, «під замовлення», на сайті, наявність щоранку."""
+    from .services import supplier_import as si_
+    f = await request.form()
+    urls = [u for u in re.split(r"\s+", str(f.get("urls") or "")) if u.startswith(("http://", "https://"))][:40]
+    try:
+        pct = float(str(f.get("sale_pct") or 0).replace(",", "."))
+    except ValueError:
+        pct = 0
+    ok, bad = [], []
+    for u in urls:
+        try:
+            p = si_.create(db, u, brand=str(f.get("brand") or "").strip()[:120], cats={str(x) for x in f.getlist("cat")},
+                           sale_pct=pct, sale_until=str(f.get("sale_until") or ""), push=bool(f.get("push")),
+                           supplier=str(f.get("supplier") or "").strip()[:200], user_id=user.id)
+            ok.append(p.id)
+        except (si_.ImportError_, httpx.HTTPError) as e:
+            db.rollback()
+            bad.append(f"{u}: {e}")
+    audit(db, "product.import_supplier", user=user, ok=ok, bad=len(bad))
+    if f.get("json"):
+        return JSONResponse({"ok": ok, "bad": bad})
+    return RedirectResponse(_with_msg("/products?tab=care&wh=vitrina", f"Заведено товарів: {len(ok)}" + (f"; не вдалося: {len(bad)} — " + " | ".join(bad)[:300] if bad else ""), bool(bad)), 303)
+
+
 @app.post("/products/new")
 async def product_create(request: Request, user: User = Depends(require("products")), db: Session = Depends(db_dep)):
     """Новий товар вручну (форма як у CleverBox) на обраний склад; початковий залишок — документом «Інвентаризація»."""
