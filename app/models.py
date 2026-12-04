@@ -318,6 +318,8 @@ class Appointment(Base):
     online_token: Mapped[str | None] = mapped_column(String(40), index=True)   # онлайн-запис із сайту: посилання «Мій запис»
     bot_remind_at: Mapped[datetime | None] = mapped_column(DateTime)            # нагадування з кнопками надіслано в Бот турботи
     bot_2h_at: Mapped[datetime | None] = mapped_column(DateTime)                # нагадування за 2 години (одна спроба)
+    bot_remind_ch: Mapped[str | None] = mapped_column(String(20))               # канал, яким пішло нагадування напередодні
+    bot_2h_ch: Mapped[str | None] = mapped_column(String(20))                   # канал нагадування за 2 години (порожньо — не доставлено)
 
     patient: Mapped[Patient] = relationship()
 

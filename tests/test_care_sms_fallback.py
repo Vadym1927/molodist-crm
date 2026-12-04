@@ -35,9 +35,14 @@ def test_sms_fallback_and_per_feature_live(monkeypatch):
         cb.save_cfg(db, c)
         due = cb.due_reminders(db, now)
         assert a1 in due and a2 in due
+        c["sms_types"] = {"reminders": False, "remind_2h": True, "birthday": True}       # напередодні — без SMS: лише ті, хто в боті
+        cb.save_cfg(db, c)
+        assert a1 not in cb.due_reminders(db, now) and a2 in cb.due_reminders(db, now)
+        c["sms_types"]["reminders"] = True
+        cb.save_cfg(db, c)
         cb.send_reminders(db, now)
         assert "tg-777001" in tg and a2.bot_remind_at and a1.bot_remind_at
         txt = [t for ph, t, *_ in sms if ph == "+380501110001" and "11.05" in t][0]
         assert txt == "MOLODIST: чекаємо вас 11.05 о 14:30. Змінити час: 0931112233" and len(txt) <= 70
         assert not any(ph == "+380501110002" for ph, *_ in sms)              # у кого є бот — SMS не йде
-        c["sms_fallback"] = False; c["features"] = {k: False for k in c["features"]}; c["live"] = {}; cb.save_cfg(db, c)
+        c["sms_fallback"] = False; c["sms_types"] = {}; c["features"] = {k: False for k in c["features"]}; c["live"] = {}; cb.save_cfg(db, c)
