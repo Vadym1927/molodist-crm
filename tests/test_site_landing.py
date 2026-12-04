@@ -312,3 +312,11 @@ def test_rf_landing_and_redirects():
     with TestClient(app) as cl:
         r = cl.get("/_site/rf-lifting-endymed")
         assert r.status_code == 200 and "RF-ліфтинг Endymed у Києві" in r.text
+
+
+def test_hair_landing():
+    from fastapi.testclient import TestClient
+    from app.main import app
+    with TestClient(app) as cl:
+        r = cl.get("/_site/mezoterapiya-volos")
+        assert r.status_code == 200 and "Мезотерапія волосся у Києві" in r.text

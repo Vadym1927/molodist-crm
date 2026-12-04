@@ -112,6 +112,9 @@ CONCERNS = [
     {"t": "Овал і пружність шкіри", "d": "Брилі, друге підборіддя, вʼяла шкіра, пори й рубці", "slug": "",
      "how": "RF-ліфтинг Endymed: неінвазивний і мікроголковий", "img": "rf-face.webp", "interest": "RF-ліфтинг Endymed",
      "page": "rf-lifting-endymed"},
+    {"t": "Випадіння волосся", "d": "Волосся рідшає, ламається, видно проділ", "slug": "",
+     "how": "Мезотерапія й плазмотерапія шкіри голови", "img": "f-med.webp", "interest": "Мезотерапія волосся",
+     "page": "mezoterapiya-volos"},
     {"t": "Небажане волосся", "d": "Подразнення й вросле волосся після гоління", "slug": "laserepilation",
      "how": "Лазерна епіляція гібридним лазером", "img": "c-laser.webp", "interest": "Лазерна епіляція", "page": "laserepilation"},
     {"t": "Родимки й новоутворення", "d": "Хочете перевірити або видалити", "slug": "vydalennia-rodymok",
@@ -129,6 +132,7 @@ DIRECTIONS = [
     {"t": "Контурна пластика", "d": "Губи, вилиці, підборіддя, носослізна борозна", "slug": "inyekczijna-kosmetologiya", "cat": ["контурна"]},
     {"t": "Біоревіталізація й мезотерапія", "d": "Зволоження, тонус і якість шкіри", "slug": "inyekczijna-kosmetologiya", "cat": ["біоревіт"]},
     {"t": "RF-ліфтинг Endymed", "d": "Підтяжка овалу й пружність шкіри — неінвазивний і мікроголковий", "slug": "rf-lifting-endymed", "cat": ["rf"]},
+    {"t": "Мезотерапія волосся", "d": "Випадіння й густота волосся: мезо- й плазмотерапія", "slug": "mezoterapiya-volos", "cat": ["мезотерапія волос"]},
     {"t": "Лазерна епіляція", "d": "Гібридний лазер з охолодженням, для жінок і чоловіків", "slug": "laserepilation", "cat": ["лазерна епіляція"]},
     {"t": "IPL-терапія", "d": "Судини, пігментація, акне", "slug": "likuvannya-pigmentatsii", "cat": ["ipl"]},
     {"t": "Видалення новоутворень", "d": "Дерматоскопія, видалення родимок, папілом, бородавок", "slug": "vydalennia-rodymok", "cat": ["новоутвор", "видалення"]},
@@ -359,7 +363,7 @@ def main_footer() -> dict:
     dirs = [{"slug": s_, "nav": sp.PAGES[s_]["nav"]} for s_ in sp.ORDER]
     lps = [{"slug": "likuvannya-akne", "nav": "Лікування акне"}, {"slug": "likuvannya-pigmentatsii", "nav": "Пігментація й судини"},
            {"slug": "tmyana-znevodnena-shkira", "nav": "Тьмяна, зневоднена шкіра"}, {"slug": "zmorshky-ta-vikovi-zminy", "nav": "Зморшки й вікові зміни"},
-           {"slug": "aparatnyy-masazh-stratosphere", "nav": "Апаратний масаж Stratosphere"}, {"slug": "beauty-plan", "nav": "BEAUTY PLAN"}, {"slug": "konturna-plastyka-gub-kyiv", "nav": "Контурна пластика губ"}, {"slug": "rf-lifting-endymed", "nav": "RF-ліфтинг Endymed"}]
+           {"slug": "aparatnyy-masazh-stratosphere", "nav": "Апаратний масаж Stratosphere"}, {"slug": "beauty-plan", "nav": "BEAUTY PLAN"}, {"slug": "konturna-plastyka-gub-kyiv", "nav": "Контурна пластика губ"}, {"slug": "rf-lifting-endymed", "nav": "RF-ліфтинг Endymed"}, {"slug": "mezoterapiya-volos", "nav": "Мезотерапія волосся"}]
     from ..models import SessionLocal
     with SessionLocal() as db:
         code = (sp.cfg(db).get("legal_code") or sp.DEFAULT["legal_code"]).strip()
