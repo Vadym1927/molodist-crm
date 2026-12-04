@@ -9695,7 +9695,7 @@ def _landing_resp(request: Request, db: Session, lp: dict):
                title=lp["seo"]["title"], desc=lp["seo"]["desc"], faq_ld="")
     abs_base = ctx["c"]["canonical"].rstrip("/") if not ctx["noindex"] else str(request.base_url).rstrip("/").replace("http://", "https://") + "/_site"
     src = Path(__file__).resolve().parent / "static" / "site" / "home" / lp["hero"]["og"]
-    if lp["hero"].get("crop"):                                # картка для месенджерів — з головного фото сторінки
+    if lp["hero"].get("crop") and not lp["hero"].get("og_fixed"):   # картка для месенджерів — з головного фото сторінки
         from .services import site_crops as _sc
         src = _sc.path(lp["hero"]["crop"]) or src
     ctx.update(og_title=lp["seo"]["og_title"], og_desc=lp["seo"]["og_desc"],
@@ -10150,7 +10150,7 @@ def site_og(slug: str):
     elif slug in _sl.LANDINGS:
         from pathlib import Path as _P
         _src = _P(__file__).resolve().parent / "static" / "site" / "home" / _sl.LANDINGS[slug]["hero"]["og"]
-        if _sl.LANDINGS[slug]["hero"].get("crop"):
+        if _sl.LANDINGS[slug]["hero"].get("crop") and not _sl.LANDINGS[slug]["hero"].get("og_fixed"):
             from .services import site_crops as _sc
             _src = _sc.path(_sl.LANDINGS[slug]["hero"]["crop"]) or _src
         f = sp.og_image(slug, _src)
