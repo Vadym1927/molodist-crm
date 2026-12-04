@@ -92,6 +92,8 @@ for _i, _h in enumerate(_LP, 1):
     CROPS[f"lq{_i}-1.webp"] = (_f, (0.30, 0.375, 0.861, 0.571))   # без знаку: на вузьких кадрах він обрізався
     CROPS[f"lq{_i}-2.webp"] = (_f, (0.30, 0.651, 0.861, 0.848))
     NO_WM.update({f"lq{_i}-1.webp", f"lq{_i}-2.webp"})
+    CROPS[f"lw{_i}.webp"] = (_f, (0.0, 0.0, 1.0, 1.0))           # уся картка: «до» і «після» точно в кадрі
+    NO_WM.add(f"lw{_i}.webp")
 CROPS["lp-hero.webp"] = ("images/tild3264-6662-4965-b533-363864363861__san_5380.jpg", (0.38, 0.0, 0.92, 1.0))
 NO_WM.add("lp-hero.webp")
 CROPS["st-hero-reel.webp"] = ("igreel:strat", (0.0, 0.0, 1.0, 0.62))   # кабінет зі Stratosphere — обкладинка рілса (без субтитрів унизу)

@@ -196,8 +196,9 @@ window.mldsEv=function(n,p){ {% if c.ga4_id %}try{p=p||{};p.send_to='{{ c.ga4_id
 {% elif sec == 'cases' %}
   <section class="sec l-cases" id="rezultaty"><div class="wrap">
     <div class="h-shd"><h2>{{ lp.cases.title }}</h2><p>{{ lp.cases.text }}</p></div>
-    <div class="l-cgrid">{% for x in cases %}<figure class="l-case"><span class="h-ba {{ 'v' if x.v }}"><span><img src="{{ x.src[0] }}" alt="{{ x.t }} — до {{ lp.cases.alt or 'лікування акне' }} в MOLODIST" loading="lazy" width="512" height="640"><em>До</em></span><span><img src="{{ x.src[1] }}" alt="{{ x.t }} — після {{ lp.cases.alt or 'лікування акне' }} в MOLODIST" loading="lazy" width="512" height="640"><em>Після</em></span></span>
-      <figcaption><b>{{ x.t }}</b><small>{{ x.d }}</small></figcaption></figure>{% endfor %}
+    <div class="l-cgrid">{% for x in cases %}{% if x.one %}<figure class="l-case one"><img src="{{ x.src[0] }}" alt="{{ x.t }} — до і після {{ lp.cases.alt or '' }} в MOLODIST" loading="lazy" width="1024" height="1280">
+      <figcaption><b>{{ x.t }}</b><small>{{ x.d }}</small></figcaption></figure>{% else %}<figure class="l-case"><span class="h-ba {{ 'v' if x.v }}"><span><img src="{{ x.src[0] }}" alt="{{ x.t }} — до {{ lp.cases.alt or 'лікування акне' }} в MOLODIST" loading="lazy" width="512" height="640"><em>До</em></span><span><img src="{{ x.src[1] }}" alt="{{ x.t }} — після {{ lp.cases.alt or 'лікування акне' }} в MOLODIST" loading="lazy" width="512" height="640"><em>Після</em></span></span>
+      <figcaption><b>{{ x.t }}</b><small>{{ x.d }}</small></figcaption></figure>{% endif %}{% endfor %}
       {% for x in ig_cases %}<figure class="l-case ig"><a href="{{ x.url }}" target="_blank" rel="noopener"><img src="{{ x.src }}" alt="Результат {{ (lp.cases.alt if lp.cases and lp.cases.alt else 'лікування акне') }} в MOLODIST — публікація в Instagram" loading="lazy" width="1080" height="1080"></a>
       <figcaption><b>Кейс із публікації</b><small>Відкрити в Instagram →</small></figcaption></figure>{% endfor %}</div>
     <p class="h-note">{{ lp.cases.note }}</p>
