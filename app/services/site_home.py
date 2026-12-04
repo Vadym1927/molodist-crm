@@ -125,12 +125,13 @@ DIRECTIONS = [
     {"t": "Ботулінотерапія", "d": "Мімічні зморшки, гіпергідроз, бруксизм", "slug": "inyekczijna-kosmetologiya", "cat": ["ботулінотерап"]},
     {"t": "Контурна пластика", "d": "Губи, вилиці, підборіддя, носослізна борозна", "slug": "inyekczijna-kosmetologiya", "cat": ["контурна"]},
     {"t": "Біоревіталізація й мезотерапія", "d": "Зволоження, тонус і якість шкіри", "slug": "inyekczijna-kosmetologiya", "cat": ["біоревіт"]},
+    {"t": "RF-ліфтинг Endymed", "d": "Підтяжка овалу й пружність шкіри — неінвазивний і мікроголковий", "slug": "rf-lifting-endymed", "cat": ["rf"]},
     {"t": "Лазерна епіляція", "d": "Гібридний лазер з охолодженням, для жінок і чоловіків", "slug": "laserepilation", "cat": ["лазерна епіляція"]},
     {"t": "IPL-терапія", "d": "Судини, пігментація, акне", "slug": "likuvannya-pigmentatsii", "cat": ["ipl"]},
     {"t": "Видалення новоутворень", "d": "Дерматоскопія, видалення родимок, папілом, бородавок", "slug": "vydalennia-rodymok", "cat": ["новоутвор", "видалення"]},
-    {"t": "Очищення шкіри", "d": "Чистки обличчя й спини за медичними протоколами", "slug": "", "cat": ["очищення", "чистк"]},
-    {"t": "Пілінги", "d": "Поверхневі й серединні — за типом шкіри й сезоном", "slug": "", "cat": ["пілінг"]},
-    {"t": "Доглядові процедури", "d": "Догляд на професійній косметиці під ваш запит", "slug": "", "cat": ["догляд"]},
+    {"t": "Очищення шкіри", "d": "Чистки обличчя й спини за медичними протоколами", "slug": "tmyana-znevodnena-shkira", "cat": ["очищення", "чистк"]},
+    {"t": "Пілінги", "d": "Поверхневі й серединні — за типом шкіри й сезоном", "slug": "tmyana-znevodnena-shkira", "cat": ["пілінг"]},
+    {"t": "Доглядові процедури", "d": "Догляд на професійній косметиці під ваш запит", "slug": "tmyana-znevodnena-shkira", "cat": ["догляд"]},
     {"t": "Апаратний масаж", "d": "Stratosphere, 50 або 80 хв", "slug": "aparatnyy-masazh-stratosphere", "cat": ["масаж"]},
 ]
 
@@ -355,7 +356,7 @@ def main_footer() -> dict:
     dirs = [{"slug": s_, "nav": sp.PAGES[s_]["nav"]} for s_ in sp.ORDER]
     lps = [{"slug": "likuvannya-akne", "nav": "Лікування акне"}, {"slug": "likuvannya-pigmentatsii", "nav": "Пігментація й судини"},
            {"slug": "tmyana-znevodnena-shkira", "nav": "Тьмяна, зневоднена шкіра"}, {"slug": "zmorshky-ta-vikovi-zminy", "nav": "Зморшки й вікові зміни"},
-           {"slug": "aparatnyy-masazh-stratosphere", "nav": "Апаратний масаж Stratosphere"}, {"slug": "beauty-plan", "nav": "BEAUTY PLAN"}, {"slug": "konturna-plastyka-gub-kyiv", "nav": "Контурна пластика губ"}]
+           {"slug": "aparatnyy-masazh-stratosphere", "nav": "Апаратний масаж Stratosphere"}, {"slug": "beauty-plan", "nav": "BEAUTY PLAN"}, {"slug": "konturna-plastyka-gub-kyiv", "nav": "Контурна пластика губ"}, {"slug": "rf-lifting-endymed", "nav": "RF-ліфтинг Endymed"}]
     from ..models import SessionLocal
     with SessionLocal() as db:
         code = (sp.cfg(db).get("legal_code") or sp.DEFAULT["legal_code"]).strip()

@@ -302,3 +302,13 @@ def test_lips_landing_and_redirects():
     with TestClient(app) as cl:
         r = cl.get("/_site/konturna-plastyka-gub-kyiv")
         assert r.status_code == 200 and "Контурна пластика губ у Києві" in r.text and "гіалуронідаз" in r.text.lower()
+
+
+def test_rf_landing_and_redirects():
+    from fastapi.testclient import TestClient
+    from app.main import app
+    from app.services import site_landing as sl
+    assert sl.REDIRECTS["mikrogolkovij-rf-lifting-endymed"] == "rf-lifting-endymed"
+    with TestClient(app) as cl:
+        r = cl.get("/_site/rf-lifting-endymed")
+        assert r.status_code == 200 and "RF-ліфтинг Endymed у Києві" in r.text
