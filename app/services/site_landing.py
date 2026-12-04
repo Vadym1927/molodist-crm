@@ -1368,7 +1368,7 @@ HAIR = {
     "topic": "Мезотерапія волосся",
     "order": ["lhero", "facts", "pain", "about", "reel", "cases", "process", "procs", "shop", "consult", "ldoctor", "reviews", "booking", "insta", "faq", "contacts"],
     "products_kw": r"шампун|shampoo|волосс|hair|scalp|шкір\w* голов|кондиціонер|conditioner|бальзам для волос|випадін|good\s*hair|трихо",
-    "products_no": r"епіляц|депіляц|бров|вій|lash|brow",
+    "products_no": r"епіляц|депіляц|бров|вій|lash|brow|buddy|очищення щіток",
     "seo": {"title": "Мезотерапія волосся у Києві — випадіння, густина, ціна | MOLODIST",
             "desc": "Мезотерапія й плазмотерапія шкіри голови в лікаря: менше випадіння, густіше й міцніше волосся. "
                     "Курс під ваш стан, сертифіковані препарати, ціни. Київ.",
