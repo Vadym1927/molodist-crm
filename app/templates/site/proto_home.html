@@ -193,7 +193,7 @@ window.mldsEv=function(n,p){ {% if c.ga4_id %}try{p=p||{};p.send_to='{{ c.ga4_id
     <div class="l-vid"><video data-reel playsinline muted autoplay loop preload="metadata" {% if reel2.poster_src %}poster="{{ reel2.poster_src }}"{% endif %} aria-label="{{ lp.reel2_tx.title }}"><source src="{{ reel2.src }}" type="video/mp4"></video>
       <button type="button" class="l-snd" data-reel-sound><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.500-4H4z" fill="currentColor"/><path d="M15.500 9a4 4 0 0 1 0 6M18 6.500a7.500 7.500 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>Увімкнути звук</span></button></div>
   </div></section>{% endif %}
-{% elif sec == 'cases' %}
+{% elif sec == 'cases' %}{% if cases or ig_cases %}
   <section class="sec l-cases" id="rezultaty"><div class="wrap">
     <div class="h-shd"><h2>{{ lp.cases.title }}</h2><p>{{ lp.cases.text }}</p></div>
     <div class="l-cgrid">{% for x in cases %}{% if x.one %}<figure class="l-case one"><img src="{{ x.src[0] }}" alt="{{ x.t }} — до і після {{ lp.cases.alt or '' }} в MOLODIST" loading="lazy" width="1024" height="1280">
@@ -202,7 +202,7 @@ window.mldsEv=function(n,p){ {% if c.ga4_id %}try{p=p||{};p.send_to='{{ c.ga4_id
       {% for x in ig_cases %}<figure class="l-case ig"><a href="{{ x.url }}" target="_blank" rel="noopener"><img src="{{ x.src }}" alt="Результат {{ (lp.cases.alt if lp.cases and lp.cases.alt else 'лікування акне') }} в MOLODIST — публікація в Instagram" loading="lazy" width="1080" height="1080"></a>
       <figcaption><b>Кейс із публікації</b><small>Відкрити в Instagram →</small></figcaption></figure>{% endfor %}</div>
     <p class="h-note">{{ lp.cases.note }}</p>
-  </div></section>
+  </div></section>{% endif %}
 
 {% elif sec == 'process' %}
   <section class="sec h-plan l-proc" id="yak-likuiemo"><div class="wrap">
