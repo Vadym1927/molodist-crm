@@ -10,7 +10,7 @@ AREAS = {
     "bot": "Бот пацієнтів", "calendar": "Календар", "call": "Дзвінки", "campaign": "Розсилки", "cashbox": "Каси й рахунки",
     "cashflow": "Рух грошей", "channels": "Канали повідомлень", "chats": "Чати", "cleverbox": "CleverBox", "competitors": "Конкуренти",
     "consign": "Реалізація постачальника", "cosmetics": "Косметика", "delete": "Видалення", "deye": "Сонячна станція Deye",
-    "dk": "Дисконтні картки", "docs_archive": "Архів документів", "dropbox": "Dropbox", "email": "Пошта", "expiry": "Терміни придатності",
+    "dk": "Дисконтні картки", "equipment": "Техобслуговування апаратів", "docs_archive": "Архів документів", "dropbox": "Dropbox", "email": "Пошта", "expiry": "Терміни придатності",
     "export": "Експорт", "file": "Файли", "files": "Файли", "fin": "Фінанси", "finance": "Фінанси", "finops": "Фіноперації",
     "fiscal": "Фіскалізація (РРО)", "fop": "ФОП", "ga4": "Google Analytics", "gbp": "Google-профіль", "gifts": "Сертифікати й абонементи",
     "google_ads": "Google Ads", "import": "Імпорт", "invoice": "Накладні", "keys": "Ключі сервісів", "kpi": "KPI", "login": "Вхід",
@@ -180,7 +180,7 @@ WORDS = {
     "stock.reconcile_inventory": "Звірка інвентаризації", "stock.reconcile_refresh": "Оновлено звірку", "stock.reconcile_upload": "Завантажено файл звірки",
     "stock.reopen": "Документ складу повернуто в чернетку", "stock.restore": "Відновлено документ з архіву", "stock.send": "Документ надіслано",
     "stock.service_cost": "Змінено собівартість послуги", "stock.snapshot_cb": "Знімок залишків CleverBox", "stock.start": "Стартові залишки складу",
-    "stock.supplier_advance": "Аванс постачальнику", "supplier.consignment": "Змінено реалізацію постачальника", "supplier.delete": "Видалено постачальника", "channels.tg_business_check": "Перевірено звʼязок Telegram Business", "supplier.entity_delete": "Видалено ФОП / юрособу постачальника",
+    "stock.supplier_advance": "Аванс постачальнику", "supplier.consignment": "Змінено реалізацію постачальника", "supplier.delete": "Видалено постачальника", "equipment.save": "Збережено апарат (ТО)", "equipment.service_log": "Записано ТО / ремонт апарата", "equipment.archive": "Апарат прибрано зі списку ТО", "channels.tg_business_check": "Перевірено звʼязок Telegram Business", "supplier.entity_delete": "Видалено ФОП / юрособу постачальника",
     "supplier.entity_save": "Збережено ФОП / юрособу постачальника", "supplier.fx": "Змінено валюту постачальника", "sync.manual": "Ручна синхронізація",
     "task.": "Дія із задачею", "task.generate": "Згенеровано задачі", "techcard.delete": "Видалено техкарту", "techcard.save": "Збережено техкарту",
     "techcards_import_cb": "Техкарти з CleverBox", "telephony.save": "Налаштування телефонії", "telephony.staff": "Номери співробітників у телефонії",
@@ -269,3 +269,8 @@ def entity(e) -> tuple[str, str | None]:
     label, url = ENTITIES.get(e.entity, (e.entity.replace("_", " "), None))
     txt = f"{label} #{e.entity_id}" if e.entity_id else label
     return txt, (url.format(e.entity_id) if url and e.entity_id else None)
+
+
+def area(action: str) -> str:
+    """Блок журналу для дії: «sale.create» → «Продажі»."""
+    return AREAS.get((action or "").split(".")[0], "Інше")

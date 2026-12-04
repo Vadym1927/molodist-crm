@@ -90,18 +90,37 @@ curl -H "X-API-Key: mcrm_…" -H "Content-Type: application/json" -X POST {{ req
        "items":[{"kind":"procedure","name":"IPL-терапія обличчя","qty":4,"unit_price":3900}]}'</pre></div>
 
 {% elif tab=='audit' %}
-<form method="get" class="row" style="gap:8px;margin-bottom:10px;flex-wrap:wrap">
-  <input name="q" value="{{ q }}" placeholder="Пошук: дія, документ, пацієнт, сума…" style="flex:1;min-width:220px">
+<style>.au-q a{padding:5px 11px;border-radius:99px;background:#fff;border:1px solid var(--line);font:600 12.5px var(--sans);text-decoration:none;color:var(--ink)}
+.au-q a.on{background:#3B3050;color:#fff;border-color:#3B3050}.au-q{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+.au-day td{background:#E9E5DF;font:700 12.5px var(--sans);letter-spacing:.04em;text-transform:uppercase;color:#2A2430;padding:7px 10px}
+.au-ar{display:inline-block;padding:2px 8px;border-radius:99px;background:#E4DEEF;color:#3B3050;font:700 11px var(--sans);white-space:nowrap}</style>
+{% macro qs(d1, d2, ar) %}?df={{ d1.isoformat() }}&dt={{ d2.isoformat() }}{% if ar %}&area={{ ar|urlencode }}{% endif %}{% if who %}&who={{ who }}{% endif %}{% if q %}&q={{ q|urlencode }}{% endif %}{% endmacro %}
+<form method="get" class="row" style="gap:8px;margin-bottom:10px;flex-wrap:wrap;align-items:flex-end">
+  <label class="small muted">З<br><input type="date" name="df" value="{{ df.isoformat() }}"></label>
+  <label class="small muted">По<br><input type="date" name="dt" value="{{ dt_.isoformat() }}"></label>
+  <select name="area"><option value="">Усі блоки</option>{% for a, n in areas %}<option value="{{ a }}" {{ 'selected' if a == area }}>{{ a }} · {{ n }}</option>{% endfor %}</select>
   <select name="who"><option value="">Усі користувачі</option>{% for u in users %}<option value="{{ u.id }}" {{ 'selected' if who==u.id|string }}>{{ u.name }}</option>{% endfor %}</select>
-  <button class="btn ghost">Знайти</button>
+  <input name="q" value="{{ q }}" placeholder="Пошук: дія, документ, пацієнт, сума…" style="flex:1;min-width:200px">
+  <button class="btn">Показати</button>
 </form>
+<div class="au-q">
+  <a href="{{ qs(today, today, area) }}" class="{{ 'on' if df == today and dt_ == today }}">Сьогодні</a>
+  <a href="{{ qs(today - timedelta(days=1), today - timedelta(days=1), area) }}" class="{{ 'on' if df == dt_ and df == today - timedelta(days=1) }}">Вчора</a>
+  <a href="{{ qs(today - timedelta(days=6), today, area) }}" class="{{ 'on' if df == today - timedelta(days=6) and dt_ == today }}">7 днів</a>
+  <a href="{{ qs(today - timedelta(days=29), today, area) }}" class="{{ 'on' if df == today - timedelta(days=29) and dt_ == today }}">30 днів</a>
+</div>
+<div class="au-q"><a href="{{ qs(df, dt_, '') }}" class="{{ 'on' if not area }}">Усі блоки</a>{% for a, n in areas[:14] %}<a href="{{ qs(df, dt_, a) }}" class="{{ 'on' if a == area }}">{{ a }} · {{ n }}</a>{% endfor %}</div>
+<p class="muted small" style="margin:0 0 8px">Знайдено дій: {{ total }}{% if total > log|length %} · показано останні {{ log|length }} — звузьте період або блок{% endif %}</p>
 <div class="card" style="overflow:auto"><table class="small">
-  <thead><tr><th>Коли</th><th>Хто</th><th>Що зроблено</th><th>Обʼєкт</th><th>Деталі</th></tr></thead><tbody>
-  {% for r in log %}{% set e = r.e %}<tr><td style="white-space:nowrap">{{ e.at|local|dt('%d.%m.%y %H:%M') }}</td>
+  <thead><tr><th>Час</th><th>Блок</th><th>Хто</th><th>Що зроблено</th><th>Обʼєкт</th><th>Деталі</th></tr></thead><tbody>
+  {% set ns = namespace(day=None) %}
+  {% for r in log %}{% set e = r.e %}{% if r.day != ns.day %}{% set ns.day = r.day %}<tr class="au-day"><td colspan="6">{{ r.day.strftime('%d.%m.%Y') }}{{ ' · сьогодні' if r.day == today }}</td></tr>{% endif %}
+  <tr><td style="white-space:nowrap">{{ e.at|local|dt('%d.%m.%y %H:%M') }}</td>
+    <td><span class="au-ar">{{ r.area }}</span></td>
     <td>{{ e.user.name if e.user else ('API: ' ~ e.api_key.name if e.api_key else 'система') }}</td>
     <td><b>{{ r.txt }}</b><div class="muted" style="font-size:11px"><code>{{ e.action }}</code></div></td>
     <td>{% if r.url %}<a href="{{ r.url }}">{{ r.ent }}</a>{% else %}{{ r.ent }}{% endif %}</td>
-    <td style="max-width:460px;word-break:break-word">{% for k, v in r.det %}<div>{% if k %}<span class="muted">{{ k }}:</span> {% endif %}{{ v }}</div>{% endfor %}</td></tr>
-  {% else %}<tr><td colspan="5" class="muted">Порожньо</td></tr>{% endfor %}</tbody></table></div>
+    <td style="max-width:420px;word-break:break-word">{% for k, v in r.det %}<div>{% if k %}<span class="muted">{{ k }}:</span> {% endif %}{{ v }}</div>{% endfor %}</td></tr>
+  {% else %}<tr><td colspan="6" class="muted">Порожньо</td></tr>{% endfor %}</tbody></table></div>
 {% endif %}
 {% endblock %}
