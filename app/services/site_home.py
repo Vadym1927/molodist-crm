@@ -119,7 +119,7 @@ CONCERNS = [
     {"t": "Напруга, набряки, втома", "d": "Хочеться розслабити мʼязи обличчя й тіла", "slug": "",
      "how": "Апаратний масаж Stratosphere", "img": "c-massage.webp", "interest": "Масаж", "page": "aparatnyy-masazh-stratosphere"},
     {"t": "Не знаю, з чого почати", "d": "Запитів кілька або процедури не дали результату", "slug": "beautyplan",
-     "how": "BEAUTY PLAN: діагностика й письмовий план", "img": "bp-poster.webp", "interest": "Beauty Plan", "page": "beauty-plan"},
+     "how": "BEAUTY PLAN: діагностика й письмовий план", "img": "bp-hero-cons.webp", "interest": "Beauty Plan", "page": "beauty-plan"},
 ]
 
 # усі напрямки (вкладка «Я знаю процедуру»): ціна «від» — з прайсу CRM за назвою розділу; slug — сторінка напрямку, якщо вже є
