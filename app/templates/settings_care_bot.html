@@ -24,7 +24,9 @@
     <div><b>Кому надсилати нагадування</b><div class="small muted">Без позначки — лише тестувальникам (для перевірки на собі). З позначкою — усім пацієнтам. Саме нагадування має бути ввімкнене у списку вище.</div></div>
     {% for k, t in (('reminders', 'Нагадування напередодні візиту'), ('remind_2h', 'Нагадування за 2 години'), ('birthday', 'Привітання з днем народження')) %}
     <label class="ft"><input type="checkbox" name="live_{{ k }}" value="1" {{ 'checked' if live[k] }}><span><b>{{ t }}</b> — усім пацієнтам{{ '' if c.features.get(k) else ' (зараз вимкнено вище)' }}</span></label>{% endfor %}
-    <label class="ft"><input type="checkbox" name="sms_fallback" value="1" {{ 'checked' if c.sms_fallback }}><span><b>SMS як запасний канал</b> — якщо пацієнта немає в Telegram (ні в чаті клініки за останні 24 год, ні в боті турботи), нагадування йде короткою SMS через TurboSMS. SMS платні.</span></label>
+<div><b>SMS, якщо пацієнта немає в Telegram</b><div class="small muted">Спершу завжди Telegram: чат клініки (якщо пацієнт писав за останні 24 год) → бот турботи. SMS через TurboSMS — платна, тому вмикається окремо на кожне нагадування. Напередодні візиту SMS зазвичай не шлемо: кого немає в боті, тому адміністратор пише сам.</div></div>
+    {% for k, t in (('reminders', 'Напередодні візиту'), ('remind_2h', 'За 2 години'), ('birthday', 'День народження')) %}
+    <label class="ft"><input type="checkbox" name="sms_{{ k }}" value="1" {{ 'checked' if sms[k] }}><span><b>{{ t }}</b> — слати SMS, якщо Telegram недоступний</span></label>{% endfor %}
     <label>Телефон клініки для SMS<input name="clinic_phone" value="{{ c.clinic_phone or '' }}" placeholder="0931234567"><span class="small muted">Підставляється в SMS напередодні як «Змінити час: …». Порожньо — без цієї фрази.</span></label>
   </div>
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">

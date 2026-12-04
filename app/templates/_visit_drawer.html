@@ -14,7 +14,8 @@
 {% set _MG = ['січня','лютого','березня','квітня','травня','червня','липня','серпня','вересня','жовтня','листопада','грудня'] %}
 {% macro uday(x) %}{{ x.day }} {{ _MG[x.month - 1] }} {{ x.year }}{% endmacro %}
 <div class="vd-h">
-  <div><small>{{ ('Візит №' ~ c.a.id) if c.a else c.number }} · {{ uday(c.start) }}</small><h3>Деталі візиту</h3></div>
+  <div><small>{{ ('Візит №' ~ c.a.id) if c.a else c.number }} · {{ uday(c.start) }}</small><h3>Деталі візиту</h3>
+    {% if c.a %}{% set ri = reminder_info(c.a) %}<small style="display:block;margin-top:2px;{{ 'color:#2E7D32' if ri else '' }}">🔔 Нагадування пацієнту: {{ ri|join(' · ') if ri else 'ще не надсилались' }}</small>{% endif %}</div>
   <button type="button" class="vd-x" onclick="visitClose()" title="Закрити">×</button>
 </div>
 <div class="vd-w">

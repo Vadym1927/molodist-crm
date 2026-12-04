@@ -67,6 +67,7 @@ def _telephony_on() -> bool:
 
 
 templates.env.globals["telephony_on"] = _telephony_on
+templates.env.globals["reminder_info"] = lambda a: __import__("app.services.care_bot", fromlist=["reminder_info"]).reminder_info(a)
 
 
 def _call_who(calls) -> dict:
@@ -8556,7 +8557,7 @@ def settings_care_bot(request: Request, user: User = Depends(require("users")), 
     _c = cb.cfg(db)
     return render(request, "settings_care_bot.html", nav="settings", c=_c, F=cb.FEATURES, st=cb.stats(db), url=cb.BOT_URL,
                   paused=not _msg.sending_enabled(), token=_msg.telegram_available(), due=len(cb.due_reminders(db)),
-                  live={k: cb.is_live(_c, k) for k in cb.SERVICE})
+                  live={k: cb.is_live(_c, k) for k in cb.SERVICE}, sms={k: cb.sms_on(_c, k) for k in cb.SERVICE})
 
 
 @app.post("/settings/care-bot")
