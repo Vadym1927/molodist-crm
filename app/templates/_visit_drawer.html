@@ -111,6 +111,7 @@
           <div class="vx-r"><span>Послуги</span><b>{{ money(_sv) }}</b></div><div class="vx-r"><span>Товари</span><b>{{ money(_pr) }}</b></div><div class="vx-r"><span>Знижка</span><b>{{ money(_ds) }}</b></div>
           <div class="vx-tot"><span>{{ 'Оплачено' if _paid else 'До сплати' }}</span><b>{{ money(_to) }}</b></div>
           <span class="vx-ps {{ 'ok' if _paid else ('wait' if sale and sale.status == 'awaiting' else '') }}">{{ 'Оплачено' if _paid else ('Очікує оплати' if sale and sale.status == 'awaiting' else ('Повернено' if sale and sale.status == 'refunded' else 'Не оплачено')) }}</span>
+          {% if _paid and sale and sale.payments %}<div style="display:grid;gap:4px;margin:8px 0 2px;font-size:13px">{% for pm in sale.payments %}<div style="display:flex;justify-content:space-between;gap:10px;padding:6px 10px;background:#fff;border:1px solid var(--line);border-radius:9px"><span>{{ pm.method }}</span><b style="white-space:nowrap">{{ money(pm.amount) }}</b></div>{% endfor %}</div>{% endif %}
           {% if a and a.historic %}<div class="vx-note">Історія CleverBox · {{ a.cb_status }}{% if a.cb_check_id %} · чек №{{ a.cb_check_id }}{% endif %}</div>
           {% elif can(user,'sales') %}
             {% if a and a.sale_id %}<a class="vx-b main" href="/sales/{{ a.sale_id }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Відкрити чек</a>
