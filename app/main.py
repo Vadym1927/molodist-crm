@@ -579,6 +579,18 @@ async def job_energy_report():
         log.warning("job_energy_report: %s", e)
 
 
+async def job_health_watch():
+    """Сторож інтеграцій (Telegram, канали, бекап) — щогодини; у разі збою власнику в Telegram."""
+    from .services import health_watch as hw
+    def run():
+        with SessionLocal() as db:
+            return hw.run(db)
+    try:
+        await asyncio.to_thread(run)
+    except Exception as e:      # noqa: BLE001
+        log.warning("health watch: %s", e)
+
+
 async def job_payreq():
     """Чернетки оплат у monobank: стан (підписано → у виписці / відхилено) — щогодини; картку в Telegram оновити."""
     from .services import pay_requests as prq
@@ -855,6 +867,7 @@ async def lifespan(app: FastAPI):
         sched.add_job(job_mono_parts, "cron", minute="*/5")
         sched.add_job(job_care_bot, "cron", minute="*/5")
         sched.add_job(job_payreq, "cron", minute=35)
+        sched.add_job(job_health_watch, "cron", minute=20)
         sched.add_job(job_tg_notify, "cron", minute="*/5")
         sched.add_job(job_rematch, "date", run_date=datetime.now() + timedelta(seconds=40))   # після оновлення — одразу
         sched.add_job(job_expiry, "cron", hour=9, minute=15)
@@ -4180,7 +4193,15 @@ def data_coverage(request: Request, user: User = Depends(require("migrate")), db
 @app.get("/data/errors", response_class=HTMLResponse)
 def data_errors(request: Request, user: User = Depends(require("users")), db: Session = Depends(db_dep)):
     from .services import errlog
-    return render(request, "data_errors.html", nav="data", rows=errlog.recent(db))
+    from .services import health_watch as hw
+    return render(request, "data_errors.html", nav="data", rows=errlog.recent(db), watch=hw.last(db))
+
+
+@app.post("/data/watch/run")
+def data_watch_run(user: User = Depends(require("users")), db: Session = Depends(db_dep)):
+    from .services import health_watch as hw
+    hw.run(db, notify=False)
+    return RedirectResponse("/data/errors", 303)
 
 
 @app.post("/data/errors/clear")
