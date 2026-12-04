@@ -779,3 +779,8 @@ div.l-promo .btn{flex:none;background:#fff;color:#3B3050}
 .l-pcol li.hl span{font-weight:600;color:#3B3050}.l-pcol li.hl b{color:#3B3050}.l-pcol li s{opacity:.55;font-weight:400;margin-right:6px}
 
 .l-case.one>img{display:block;width:100%;height:auto;aspect-ratio:1/1;object-fit:cover}
+
+/* непарна остання картка «Що вас турбує» — на всю ширину рядка, фото ліворуч */
+.h-cgrid.rich>.h-ccard:last-child:nth-child(4n+1){grid-column:1/-1;grid-template-columns:minmax(0,1fr) minmax(0,3fr);align-items:center}
+.h-cgrid.rich>.h-ccard:last-child:nth-child(4n+1) .h-cb{padding:24px 32px}
+@media (max-width:1000px){.h-cgrid.rich>.h-ccard:last-child:nth-child(odd){grid-column:1/-1;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}}

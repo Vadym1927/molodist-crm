@@ -107,7 +107,7 @@ CONCERNS = [
      "how": "Очищення, доглядові процедури, біоревіталізація", "ba": ["sk-glow-1.webp", "sk-glow-2.webp"], "crop": "sk4", "interest": "Тьмяна, зневоднена шкіра",
      "page": "tmyana-znevodnena-shkira"},
     {"t": "Губи: обʼєм і контур", "d": "Тонкі губи, нечіткий контур, асиметрія чи старий філер", "slug": "",
-     "how": "Контурна пластика губ, видалення філера", "ba": ["zm-l1-1.webp", "zm-l1-2.webp"], "ba_v": True, "crop": "lq5", "interest": "Контурна пластика губ",
+     "how": "Контурна пластика губ, видалення філера", "ba": ["zm-l1-1.webp", "zm-l1-2.webp"], "ba_v": True, "crop": "lq5", "crop_v": True, "interest": "Контурна пластика губ",
      "page": "konturna-plastyka-gub-kyiv"},
     {"t": "Небажане волосся", "d": "Подразнення й вросле волосся після гоління", "slug": "laserepilation",
      "how": "Лазерна епіляція гібридним лазером", "img": "c-laser.webp", "interest": "Лазерна епіляція", "page": "laserepilation"},
