@@ -147,9 +147,19 @@ def match_paid(db: Session, items: list[PayItem]) -> int:
             score = (abs((op.day - it.due).days), abs(float(op.amount or 0) - float(it.amount or op.amount or 0)))
             if best is None or score < best[0]:
                 best = (score, op)
+        if not best and (it.ref or "").startswith("payreq:") and it.amount:
+            # рахунок постачальника оплачено іншим шляхом (Реалізація, виписка банку, вручну) з іншою статтею закупівлі чи рахунком:
+            # та сама сума до копійки, ±3 дні — це той самий платіж, другу витрату не створюємо
+            for op in ops:
+                if (op.id not in used and (op.category or "").strip().lower().startswith("закуп")
+                        and abs(float(op.amount or 0) - float(it.amount)) < 0.005 and abs((op.day - it.due).days) <= 3):
+                    best = ((0, 0), op)
+                    break
         if best:
             op = best[1]
             it.status, it.finop_id, it.paid_at, it.amount_fact = "paid", op.id, op.day, float(op.amount or 0)
+            if op.cashbox:
+                it.cashbox = op.cashbox
             used.add(op.id)
             n += 1
     if n:
