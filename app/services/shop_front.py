@@ -684,6 +684,10 @@ def bulk(db: Session, ids: list[int], action: str, data: dict) -> int:
             si["push"] = True                         # «Розпродаж»: окрема група в Google Shopping з вищою ставкою, перші в SALE
         elif action == "push_off":
             si.pop("push", None)
+        elif action == "no_feed":                     # не передавати в рекламні фіди (Google/Meta), на сайті лишається
+            si["no_feed"] = True
+        elif action == "feed_on":
+            si.pop("no_feed", None)
         elif action == "show":
             p.site_on = True
         elif action == "hide":

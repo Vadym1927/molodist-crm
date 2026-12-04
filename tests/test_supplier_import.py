@@ -43,3 +43,14 @@ def test_import_with_browser_data():
                       page={"title": "Numinox 125 мл", "price": 2005, "sku": "51005", "desc": "<p>Спрей</p>"},
                       http=httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(500))))
         assert p.price_manual == 2005 and p.site_info["supplier_url"].endswith("/numinox/") and p.site_info["backorder"]
+
+
+def test_bulk_no_feed():
+    from app.services import shop_front as sf
+    with SessionLocal() as db:
+        p = Product(name="Rejuran mask", name_norm="rejuran mask", site_info={"slug": "rj-mask"})
+        db.add(p); db.commit()
+        sf.bulk(db, [p.id], "no_feed", {})
+        assert db.get(Product, p.id).site_info.get("no_feed") is True
+        sf.bulk(db, [p.id], "feed_on", {})
+        assert "no_feed" not in db.get(Product, p.id).site_info
