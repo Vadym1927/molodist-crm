@@ -778,4 +778,4 @@ div.l-promo .btn{flex:none;background:#fff;color:#3B3050}
 .l-pcol li.hl{background:#E4DEEF;border-radius:12px;padding-left:14px;padding-right:14px;border:0;margin:4px 0}
 .l-pcol li.hl span{font-weight:600;color:#3B3050}.l-pcol li.hl b{color:#3B3050}.l-pcol li s{opacity:.55;font-weight:400;margin-right:6px}
 
-.l-case.one>img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover}
+.l-case.one>img{display:block;width:100%;height:auto;aspect-ratio:1/1;object-fit:cover}
