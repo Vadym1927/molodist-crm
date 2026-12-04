@@ -109,7 +109,7 @@ def valid(db: Session, status: str) -> bool:
 
 def css(db: Session) -> str:
     """Правила .s-KEY для блоків календаря: смуга — колір статусу, фон — світлий відтінок."""
-    return "".join(f".s-{x['key']}{{--bc:{x['color']};--bg:color-mix(in srgb,{x['color']} 16%,#fff);--c:{x['color']}}}" for x in all_(db))
+    return "".join(f".s-{x['key']}{{--bc:{x['color']};--bg:color-mix(in srgb,{x['color']} 34%,#fff);--c:{x['color']}}}" for x in all_(db))
 
 
 def show_cancelled(db: Session) -> bool:
