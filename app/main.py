@@ -8569,6 +8569,20 @@ async def settings_care_bot_save(request: Request, user: User = Depends(require(
     return RedirectResponse(_with_msg("/settings/care-bot", "Збережено"), 303)
 
 
+@app.post("/settings/care-bot/import-links")
+async def settings_care_bot_import(request: Request, user: User = Depends(require("users")), db: Session = Depends(db_dep)):
+    """Підписники бота (таблиця Users бота) → привʼязка до наявних карток за телефоном."""
+    from .services import care_bot as cb
+    f = await request.form()
+    r = cb.import_links(db, str(f.get("rows") or ""))
+    audit(db, "bot.import_links", "settings", None, user=user, linked=len(r["linked"]), no_card=len(r["no_card"]), no_phone=len(r["no_phone"]))
+    msg = (f"Привʼязано: {len(r['linked'])} · уже були: {r['same']} · немає картки з таким телефоном: {len(r['no_card'])}"
+           f" · без телефону: {len(r['no_phone'])}" + (f" · нерозпізнаних рядків: {r['bad']}" if r["bad"] else ""))
+    if r["no_card"]:
+        msg += " — без картки: " + "; ".join(r["no_card"][:40])
+    return RedirectResponse(_with_msg("/settings/care-bot", msg[:1500]), 303)
+
+
 @app.get("/settings/reviews", response_class=HTMLResponse)
 def settings_reviews(request: Request, user: User = Depends(require("users")), db: Session = Depends(db_dep)):
     from .services import reviews as rv
