@@ -107,6 +107,8 @@ for _i, _h in enumerate(_RF, 1):
     NO_WM.add(f"rf{_i}.webp")
 CROPS["rf-proc.webp"] = ("images/tild3634-3033-4065-a365-643736653363__img_2817_1.png", (0.0, 0.0, 1.0, 1.0))
 CROPS["rf-dev.webp"] = ("images/tild6136-3662-4964-a332-346663343337__13_pure_20_hr.png", (0.0, 0.0, 1.0, 1.0))
+CROPS["rf-tip.webp"] = ("images/tild3063-3561-4235-b135-643766643333__intensif-png-qkpha4c.png", (0.0, 0.0, 1.0, 1.0))
+NO_WM.add("rf-tip.webp")
 CROPS["rf-hand.webp"] = ("images/tild6339-3530-4935-a534-616163353033__igcq9va4.png", (0.0, 0.0, 1.0, 1.0))
 NO_WM.update({"rf-proc.webp", "rf-dev.webp", "rf-hand.webp"})
 CROPS["lp-preps.webp"] = (f"images/tild{_LP[0]}__photo_2025-04-04_145.jpeg", (0.0, 0.06, 0.34, 0.33))   # коло з упаковками препарату
