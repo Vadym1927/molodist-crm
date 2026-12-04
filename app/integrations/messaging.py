@@ -218,12 +218,12 @@ def send_tg_business(patient_id: int | None, text: str, internal: bool = False) 
 
 
 def send_to_patient(patient, text: str, prefer: list[str] | None = None, marketing: bool = False,
-                    sequence_id: str | None = None, biz: bool = True) -> SendResult:
+                    sequence_id: str | None = None, biz: bool = True, internal: bool = False) -> SendResult:
     """Перший доступний канал з prefer (за замовчуванням telegram → viber → sms).
     Службові (не маркетинг): спершу особистий Telegram акаунта клініки, якщо пацієнт уже писав туди.
     Viber і SMS, якщо обидва дозволені, ідуть одним гібридним повідомленням."""
     if biz and not marketing and getattr(patient, "id", None):
-        r0 = send_tg_business(patient.id, text)
+        r0 = send_tg_business(patient.id, text, internal=internal)
         if r0.ok:
             return r0
     prefer = prefer or ["telegram", "viber", "sms"]
@@ -232,7 +232,7 @@ def send_to_patient(patient, text: str, prefer: list[str] | None = None, marketi
         if ch not in avail:
             continue
         if ch == "telegram":
-            res = send_telegram(patient.telegram_chat_id, text)
+            res = send_telegram(patient.telegram_chat_id, text, internal=internal)
             if res.ok or not (set(prefer) & {"viber", "sms"} & set(avail)):
                 return res
             if res.blocked:
@@ -240,5 +240,5 @@ def send_to_patient(patient, text: str, prefer: list[str] | None = None, marketi
             return res
         ts_channels = [c for c in ("viber", "sms") if c in prefer and c in avail]
         footer = settings.marketing_footer if marketing and settings.marketing_footer else ""
-        return send_turbosms(patient.phone, f"{text}\n{footer}".strip(), ts_channels, sequence_id)
+        return send_turbosms(patient.phone, f"{text}\n{footer}".strip(), ts_channels, sequence_id, internal=internal)
     return SendResult(False, prefer[0] if prefer else "none", error="немає доступного каналу (Telegram/телефон)")

@@ -8540,8 +8540,10 @@ def review_google(token: str, db: Session = Depends(db_dep)):
 def settings_care_bot(request: Request, user: User = Depends(require("users")), db: Session = Depends(db_dep)):
     from .services import care_bot as cb
     from .integrations import messaging as _msg
-    return render(request, "settings_care_bot.html", nav="settings", c=cb.cfg(db), F=cb.FEATURES, st=cb.stats(db), url=cb.BOT_URL,
-                  paused=not _msg.sending_enabled(), token=_msg.telegram_available(), due=len(cb.due_reminders(db)))
+    _c = cb.cfg(db)
+    return render(request, "settings_care_bot.html", nav="settings", c=_c, F=cb.FEATURES, st=cb.stats(db), url=cb.BOT_URL,
+                  paused=not _msg.sending_enabled(), token=_msg.telegram_available(), due=len(cb.due_reminders(db)),
+                  live={k: cb.is_live(_c, k) for k in cb.SERVICE})
 
 
 @app.post("/settings/care-bot")

@@ -37,7 +37,14 @@ DEFAULT = {"features": {k: False for k in FEATURES}, "remind_hour": 10, "remind_
                           "домофон 15#.\nБудь ласка, підтвердьте візит кнопкою нижче.",
            "remind2h_text": "{name}, чекаємо вас сьогодні о {time} у MOLODIST{doctor_short}.\nвул. Князя Романа Мстиславича, 28А (ЖК «Автограф»), домофон 15#. "
                             "Якщо запізнюєтесь — напишіть нам, будь ласка.",
-           "bday_text": "{name}, вітаємо з днем народження! Бажаємо здоров'я, енергії та радості щодня. З любов'ю, команда MOLODIST."}
+           "bday_text": "{name}, вітаємо з днем народження! Бажаємо здоров'я, енергії та радості щодня. З любов'ю, команда MOLODIST.",
+           # SMS — запасний канал, якщо пацієнта немає в Telegram (ні в акаунті клініки, ні в боті турботи). Короткі: до 70 знаків = 1 SMS
+           "sms_fallback": False, "clinic_phone": "",
+           "remind_sms": "MOLODIST: чекаємо вас {date} о {time}.{phone}",
+           "remind2h_sms": "MOLODIST: чекаємо вас сьогодні о {time}. Князя Романа Мстиславича, 28А",
+           "bday_sms": "{name}, вітаємо з днем народження! Здоров'я й радості. Команда MOLODIST",
+           "live": {}}                                 # які з нагадувань ідуть усім пацієнтам (решта — лише тестувальникам)
+SERVICE = ("reminders", "remind_2h", "birthday")
 ACTIONS = {"confirm": "Підтвердити", "reschedule": "Перенести", "cancel": "Скасувати"}
 CB_PREFIX = "mcrm"
 WD = ["понеділок", "вівторок", "середа", "четвер", "пʼятниця", "субота", "неділя"]
@@ -82,6 +89,11 @@ def save_form(db: Session, f) -> dict:
     c["remind2h_text"] = str(f.get("remind2h_text") or DEFAULT["remind2h_text"]).strip()[:1000]
     c["bday_text"] = str(f.get("bday_text") or DEFAULT["bday_text"]).strip()[:1000]
     c["test_only"] = bool(f.get("test_only"))
+    c["live"] = {k: bool(f.get(f"live_{k}")) for k in SERVICE}
+    c["sms_fallback"] = bool(f.get("sms_fallback"))
+    c["clinic_phone"] = str(f.get("clinic_phone") or "").strip()[:20]
+    for k in ("remind_sms", "remind2h_sms", "bday_sms"):
+        c[k] = str(f.get(k) or DEFAULT[k]).strip()[:200]
     c["testers"] = str(f.get("testers") or "").strip()[:500]
     save_cfg(db, c)
     return c
@@ -274,18 +286,41 @@ def allowed(db: Session, p: Patient, c: dict | None = None) -> bool:
     return not c.get("test_only") or p.id in tester_ids(db, c)
 
 
+def is_live(c: dict, feature: str) -> bool:
+    """Нагадування йде всім пацієнтам (а не лише тестувальникам). Окремо на кожен вид; якщо не задано — за загальним тестовим режимом."""
+    lv = c.get("live") or {}
+    return bool(lv[feature]) if feature in lv else not c.get("test_only")
+
+
+def _sms(c: dict, key: str, **kw) -> str:
+    ph = (c.get("clinic_phone") or "").strip()
+    t = (c.get(key) or DEFAULT[key]).replace("{phone}", f" Змінити час: {ph}" if ph else "")
+    for k, v in kw.items():
+        t = t.replace("{" + k + "}", str(v))
+    return " ".join(t.split())
+
+
+def _fallback_sms(c: dict, p: Patient, text: str):
+    """SMS, коли Telegram не доставив: лише якщо ввімкнено «SMS як запасний канал» і в пацієнта є телефон."""
+    from ..integrations import messaging
+    if not c.get("sms_fallback") or not messaging.normalize_phone(p.phone or ""):
+        return None
+    return messaging.send_turbosms(p.phone, text, ["sms"], internal=True)
+
+
 def due_reminders(db: Session, now: datetime | None = None) -> list[Appointment]:
     c = cfg(db)
     now = now or datetime.now()
     day = (now + timedelta(days=int(c.get("remind_days") or 1))).date()
-    testers = tester_ids(db, c) if c.get("test_only") else set()
+    live = is_live(c, "reminders")
+    testers = set() if live else tester_ids(db, c)
     rows = db.scalars(select(Appointment).where(Appointment.start >= datetime.combine(day, datetime.min.time()),
                                                 Appointment.start <= datetime.combine(day, datetime.max.time()),
                                                 Appointment.status == "booked")).all()
     out = []
     for a in rows:
         p = a.patient
-        if p and p.telegram_chat_id and not (a.bot_remind_at if hasattr(a, "bot_remind_at") else None) and (not c.get("test_only") or p.id in testers):
+        if p and (p.telegram_chat_id or (c.get("sms_fallback") and p.phone)) and not a.bot_remind_at and (live or p.id in testers):
             out.append(a)
     return out
 
@@ -295,16 +330,20 @@ def _first(p: Patient) -> str:
     return parts[1] if len(parts) > 1 else (parts[0] if parts else "")
 
 
-def _send_service(p: Patient, text: str):
-    """Службове повідомлення: Telegram акаунта клініки (якщо вікно відкрите) → бот турботи. SMS — ніколи автоматично."""
+def _send_service(p: Patient, text: str, c: dict | None = None, sms: str | None = None):
+    """Службове повідомлення: Telegram акаунта клініки (якщо вікно відкрите) → бот турботи → SMS (якщо ввімкнено запасний канал).
+    Загальна пауза повідомлень пацієнтам сюди не діє: кожне нагадування має власний перемикач і режим «лише тестувальникам»."""
     from ..integrations import messaging
-    return messaging.send_to_patient(p, text, prefer=["telegram"], biz=True)
+    res = messaging.send_to_patient(p, text, prefer=["telegram"], biz=True, internal=True)
+    if not res.ok and c and sms:
+        res = _fallback_sms(c, p, sms) or res
+    return res
 
 
 def due_2h(db: Session, now: datetime | None = None) -> list[Appointment]:
     c = cfg(db)
     now = now or datetime.now()
-    testers = tester_ids(db, c) if c.get("test_only") else None
+    testers = None if is_live(c, "remind_2h") else tester_ids(db, c)
     rows = db.scalars(select(Appointment).where(Appointment.start > now + timedelta(minutes=60), Appointment.start <= now + timedelta(minutes=125),
                                                 Appointment.status.in_(("booked", "confirmed")), Appointment.bot_2h_at.is_(None))).all()
     return [a for a in rows if a.patient and (testers is None or a.patient.id in testers)]
@@ -320,7 +359,7 @@ def send_2h(db: Session, now: datetime | None = None) -> dict:
         doc = _doc_name(db, a.doctor_id) if getattr(a, "doctor_id", None) else ""
         text = (c.get("remind2h_text") or DEFAULT["remind2h_text"]).replace("{name}", _first(a.patient)).replace(
             "{time}", a.start.strftime("%H:%M")).replace("{doctor_short}", f" (лікар {doc})" if doc else "")
-        res = _send_service(a.patient, text)
+        res = _send_service(a.patient, text, c, _sms(c, "remind2h_sms", time=a.start.strftime("%H:%M"), name=_first(a.patient)))
         a.bot_2h_at = datetime.utcnow()                 # одна спроба на візит — без повторів
         sent += bool(res.ok)
         failed += not res.ok
@@ -337,12 +376,12 @@ def send_birthdays(db: Session, now: datetime | None = None) -> dict:
     key = f"care_bday:{now.year}"
     st = db.get(SyncState, key)
     done = set(json.loads(st.value)) if st and st.value else set()
-    testers = tester_ids(db, c) if c.get("test_only") else None
+    testers = None if is_live(c, "birthday") else tester_ids(db, c)
     sent = failed = 0
     for p in db.scalars(select(Patient).where(Patient.birthday.is_not(None))):
         if p.birthday.month != now.month or p.birthday.day != now.day or p.id in done or (testers is not None and p.id not in testers):
             continue
-        res = _send_service(p, (c.get("bday_text") or DEFAULT["bday_text"]).replace("{name}", _first(p)))
+        res = _send_service(p, (c.get("bday_text") or DEFAULT["bday_text"]).replace("{name}", _first(p)), c, _sms(c, "bday_sms", name=_first(p)))
         done.add(p.id)
         sent += bool(res.ok)
         failed += not res.ok
@@ -360,8 +399,16 @@ def send_reminders(db: Session, now: datetime | None = None, force: bool = False
         return {"skipped": True}
     sent = failed = 0
     for a in due_reminders(db, now):
-        res = messaging.send_telegram(a.patient.telegram_chat_id, remind_text(db, a, c), reply_markup=keyboard(a.id),
-                                      internal=bool(c.get("test_only")))          # тестовий режим: лише тестувальникам, пауза не заважає
+        res = None
+        if a.patient.telegram_chat_id:                   # у боті — з кнопками «Підтвердити / Перенести / Скасувати»
+            res = messaging.send_telegram(a.patient.telegram_chat_id, remind_text(db, a, c), reply_markup=keyboard(a.id), internal=True)
+            if res.blocked:
+                a.patient.telegram_chat_id = None
+        if not (res and res.ok):                         # немає бота або не доставлено → коротка SMS (якщо ввімкнено)
+            res = _fallback_sms(c, a.patient, _sms(c, "remind_sms", date=a.start.strftime("%d.%m"), time=a.start.strftime("%H:%M"),
+                                                   name=_first(a.patient))) or res
+        if res is None:
+            continue
         if res.ok:
             a.bot_remind_at = datetime.utcnow()
             sent += 1
