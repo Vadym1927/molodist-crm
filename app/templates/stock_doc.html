@@ -138,6 +138,13 @@
   {% else %}<span class="muted">Звичайна закупівля</span><input type="hidden" name="on" value="1"><button class="btn ghost small">🤝 Під реалізацію</button>{% endif %}
 </form></div>
 {% endif %}
+{% if d.kind == 'supply' and d.status != 'cancelled' and not d.consign %}
+<div class="card" style="margin:0 0 12px"><form method="post" action="/stock/docs/{{ d.id }}/no-pay" class="row between" style="gap:8px;flex-wrap:wrap">
+  {% if d.no_pay %}<span>🎁 <b>Без оплати</b> — подарунок / бонус постачальника: у борг не йде, платежі на неї не розносяться</span>
+  <button class="btn ghost small">Повернути до оплати</button>
+  {% else %}<span class="muted">До оплати — платежі постачальнику розносяться автоматично</span><input type="hidden" name="on" value="1"><button class="btn ghost small">🎁 Без оплати (подарунок)</button>{% endif %}
+</form></div>
+{% endif %}
 {% if grp %}
 <div class="card" id="pay" style="margin:0"><div class="row between"><h2 style="margin:0">Оплата</h2>
   <span class="pill {{ {'paid':'ok','partial':'warn','unpaid':'bad','none':'draft'}[grp.state] }}">{{ PAY[grp.state] }}</span></div>

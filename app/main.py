@@ -7686,6 +7686,21 @@ def stock_file_delete(fid: int, del_password: str = Form(""), user: User = Depen
     return RedirectResponse(f"/stock/docs/{did}#files", 303)
 
 
+@app.post("/stock/docs/{did:int}/no-pay")
+def stock_doc_no_pay(did: int, on: str = Form(""), user: User = Depends(require("stock")), db: Session = Depends(db_dep)):
+    """Поставка без оплати (подарунок / бонус постачальника): не борг, банківські платежі на неї не розносяться."""
+    from .services import payments as pay
+    doc = db.get(StockDoc, did) or (_ for _ in ()).throw(HTTPException(404))
+    if doc.kind != "supply":
+        raise HTTPException(400)
+    if on and pay.paid_map(db, [doc.id]).get(doc.id, 0) > 0.01:
+        return RedirectResponse(_with_msg(f"/stock/docs/{did}", "На поставку вже рознесено оплату — спершу зніміть її в блоці «Оплата»", err=True), 303)
+    doc.no_pay = bool(on) or None
+    db.commit()
+    audit(db, "stock.no_pay", "stock_doc", did, user=user, on=bool(on))
+    return RedirectResponse(_with_msg(f"/stock/docs/{did}", "Без оплати: не борг, платежі не розносяться" if on else "Поставка знову до оплати"), 303)
+
+
 @app.post("/stock/docs/{did:int}/consign")
 def stock_doc_consign(did: int, on: str = Form(""), user: User = Depends(require("finance")), db: Session = Depends(db_dep)):
     """Поставка під реалізацію: рядки → поставки реалізації постачальника, накладна не йде в оплати."""

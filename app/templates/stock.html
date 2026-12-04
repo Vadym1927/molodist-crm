@@ -166,7 +166,7 @@ dialog.sk-imp{border:0;border-radius:20px;padding:0;width:min(560px,96vw);box-sh
       {% if tab=='writeoff' %}<td class="small">{{ d.reason or '' }}</td>{% endif %}
       <td class="r">{{ r.items }}</td><td class="r">{{ '%g'|format(r.qty|round(2)) }}</td><td class="r">{{ r.total|uah if r.total else '—' }}</td>
       {% if tab=='supply' %}<td class="r" style="white-space:nowrap">{% if r.paid > 0.01 %}<b style="color:{{ 'var(--ok)' if r.pay_state=='paid' else '#9A6B00' }}">{{ r.paid|uah }}</b>{% else %}<span class="muted">—</span>{% endif %}
-        {% if d.status != 'cancelled' and r.total > 0.01 %}<div class="meta">{{ {'paid':'✓ оплачено','partial':'частково · борг ' ~ ((r.total - r.paid)|uah),'unpaid':'не оплачено','none':''}[r.pay_state] }}{{ (' · ' ~ d.paid_by) if d.paid_by and r.paid > 0.01 }}</div>{% endif %}
+        {% if d.no_pay %}<div class="meta">🎁 без оплати</div>{% elif d.status != 'cancelled' and r.total > 0.01 %}<div class="meta">{{ {'paid':'✓ оплачено','partial':'частково · борг ' ~ ((r.total - r.paid)|uah),'unpaid':'не оплачено','none':''}[r.pay_state] }}{{ (' · ' ~ d.paid_by) if d.paid_by and r.paid > 0.01 }}</div>{% endif %}
         {% for m, v in (r.modes or {}).items() %}<div class="meta" title="{{ v|uah }}"><span class="pay-m {{ m }}">{{ MODES[m] }}{{ (' · ' ~ (v|uah)) if (r.modes|length) > 1 }}</span></div>{% endfor %}</td>{% endif %}
       <td class="small">{{ r.author or 'Система' }}</td>
       <td class="small" style="max-width:220px">{{ (d.note or '')[:80] }}{{ '…' if d.note and d.note|length > 80 }}</td>

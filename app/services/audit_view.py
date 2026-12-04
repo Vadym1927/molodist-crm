@@ -169,7 +169,7 @@ WORDS = {
     "specialist.chief": "Призначено головного лікаря", "specialist.fire": "Звільнено співробітника", "specialists.sync": "Синхронізовано співробітників",
     "staff_fields.delete": "Видалено поле співробітника", "staff_fields.save": "Збережено поле співробітника",
     "stock.archive": "Документ складу перенесено в архів", "stock.balances_import": "Імпортовано залишки", "stock.balances_reconcile": "Звірено залишки",
-    "stock.batch": "Змінено партію", "stock.batches_manual": "Ручні партії", "stock.cancel": "Скасовано документ складу", "stock.consign": "Позначено «під реалізацію»",
+    "stock.batch": "Змінено партію", "stock.batches_manual": "Ручні партії", "stock.no_pay": "Поставка без оплати (подарунок)", "stock.cancel": "Скасовано документ складу", "stock.consign": "Позначено «під реалізацію»",
     "stock.create": "Створено документ складу", "stock.drugs_order": "Сформовано замовлення препаратів", "stock.edit": "Змінено документ складу",
     "stock.file_delete": "Видалено файл документа", "stock.files": "Прикріплено файли до документа", "stock.invoice_free": "Накладну звільнено від оплати",
     "stock.invoice_paid": "Накладну позначено оплаченою", "stock.invoice_settle": "Закрито оплату накладної", "stock.invoices_import": "Імпортовано накладні",
