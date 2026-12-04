@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Техобслуговування апаратів{% endblock %}
+{% block body %}
+<style>
+.es-hd{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.es-c{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:12px}
+.es-t{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start}
+.es-t h2{margin:0;font:700 16px var(--head,var(--sans));letter-spacing:.04em;text-transform:uppercase}
+.es-b{display:inline-block;padding:4px 11px;border-radius:99px;font:700 12px var(--sans);white-space:nowrap}
+.es-b.over{background:#FBE4E1;color:#B23B2E}.es-b.soon{background:#FDF0D9;color:#9A5B00}.es-b.ok{background:#E3F1E5;color:#2E7D32}.es-b.none{background:#E9E5DF;color:#5f5868}
+.es-i{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px 18px;margin:10px 0 4px;font-size:13.5px}
+.es-i span{display:block;color:var(--muted);font-size:11.5px;font-weight:600}
+.es-f{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.es-f label{display:grid;gap:3px;font-size:12px;color:var(--muted);font-weight:600}
+.es-f .w{grid-column:1/-1}.es-c details{margin-top:10px}.es-c summary{cursor:pointer;font:600 13px var(--sans);color:#5C4B82}
+</style>
+<div class="eyebrow"><a href="/amort" style="text-decoration:none">Амортизація</a></div>
+<div class="es-hd"><div><h1 style="margin:0">Техобслуговування апаратів</h1>
+  <div class="muted small">Сервісні контакти, графік ТО й журнал робіт. За 14 днів до планового ТО і коли воно прострочене — нагадування власнику в Telegram.</div></div>
+  <div class="row" style="gap:8px"><form method="post" action="/equipment/service" style="margin:0"><input type="hidden" name="action" value="import"><button class="btn ghost">⇩ Апарати з амортизації</button></form>
+    <button class="btn" onclick="document.getElementById('es-new').open=true;document.getElementById('es-new').scrollIntoView()">＋ Апарат</button></div></div>
+{% set qp = request.query_params %}{% if qp.get('msg') %}<div class="alert" style="background:var(--ok-bg);color:var(--ok)">{{ qp.get('msg') }}</div>{% endif %}
+{% if qp.get('err') %}<div class="alert">{{ qp.get('err') }}</div>{% endif %}
+
+{% macro form(x) %}
+<form method="post" action="/equipment/service" class="es-f">{% if x %}<input type="hidden" name="id" value="{{ x.id }}">{% endif %}
+  <label>Апарат<input name="name" value="{{ x.name if x else '' }}" required></label>
+  <label>Серійний номер<input name="serial" value="{{ (x.serial or '') if x else '' }}"></label>
+  <label>Сервісна компанія<input name="vendor" value="{{ (x.vendor or '') if x else '' }}"></label>
+  <label>Контактна особа / інженер<input name="contact" value="{{ (x.contact or '') if x else '' }}"></label>
+  <label>Телефон<input name="phone" value="{{ (x.phone or '') if x else '' }}"></label>
+  <label>Email<input name="email" value="{{ (x.email or '') if x else '' }}"></label>
+  <label>ТО кожні, місяців<input name="interval_months" inputmode="numeric" value="{{ (x.interval_months or '') if x else '' }}" placeholder="напр. 12"></label>
+  <label>Останнє ТО<input type="date" name="last_date" value="{{ x.last_date.isoformat() if x and x.last_date else '' }}"></label>
+  <label>Наступне ТО (якщо інша дата)<input type="date" name="next_date" value="{{ x.next_date.isoformat() if x and x.next_date else '' }}"></label>
+  <label>Гарантія до<input type="date" name="warranty_until" value="{{ x.warranty_until.isoformat() if x and x.warranty_until else '' }}"></label>
+  <label class="w">Нотатка (договір, умови, що входить у ТО)<textarea name="note" rows="2">{{ (x.note or '') if x else '' }}</textarea></label>
+  <div class="w row" style="gap:8px"><button class="btn">Зберегти</button>
+    {% if x %}<button class="btn ghost" name="action" value="archive" formnovalidate onclick="return confirm('Прибрати апарат зі списку ТО?')">Прибрати зі списку</button>{% endif %}</div>
+</form>
+{% endmacro %}
+
+{% for r in rows %}{% set x = r.x %}
+<div class="es-c" id="d{{ x.id }}">
+  <div class="es-t"><div><h2>{{ x.name }}</h2>{% if x.serial %}<div class="muted small">S/N {{ x.serial }}</div>{% endif %}</div>
+    <span class="es-b {{ r.st.k }}">{% if r.st.next %}ТО {{ r.st.next.strftime('%d.%m.%Y') }} · {% endif %}{{ r.st.t }}</span></div>
+  <div class="es-i">
+    <div><span>Сервіс</span>{{ x.vendor or '—' }}</div>
+    <div><span>Контакт</span>{{ x.contact or '—' }}{% if x.phone %} · <a href="tel:{{ x.phone }}">{{ x.phone }}</a>{% endif %}{% if x.email %} · <a href="mailto:{{ x.email }}">{{ x.email }}</a>{% endif %}</div>
+    <div><span>Останнє ТО</span>{{ x.last_date.strftime('%d.%m.%Y') if x.last_date else '—' }}{% if x.interval_months %} · кожні {{ x.interval_months }} міс.{% endif %}</div>
+    <div><span>Гарантія</span>{% if x.warranty_until %}до {{ x.warranty_until.strftime('%d.%m.%Y') }}{% if r.warranty is not none and r.warranty < 0 %} <span class="muted">(закінчилась)</span>{% endif %}{% else %}—{% endif %}</div>
+    <div><span>Витрачено на сервіс</span>{{ r.spent|uah if r.spent else '—' }}</div>
+  </div>
+  {% if x.note %}<div class="small muted" style="white-space:pre-line">{{ x.note }}</div>{% endif %}
+  <details><summary>＋ Записати ТО / ремонт</summary>
+    <form method="post" action="/equipment/service" class="es-f" style="margin-top:8px"><input type="hidden" name="action" value="log"><input type="hidden" name="id" value="{{ x.id }}">
+      <label>Дата<input type="date" name="day" value="{{ today.isoformat() }}"></label>
+      <label>Що це<select name="kind">{% for k, v in KINDS.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
+      <label>Вартість, ₴<input name="cost" inputmode="decimal"></label>
+      <label>Хто виконав<input name="by" value="{{ x.vendor or '' }}"></label>
+      <label class="w">Що зроблено<textarea name="what" rows="2"></textarea></label>
+      <div class="w"><button class="btn">Записати</button> <span class="small muted">Планове ТО оновить дату «Останнє ТО», наступне порахується само.</span></div></form></details>
+  {% if r.logs %}<details><summary>Журнал робіт · {{ r.logs|length }}</summary><table class="small" style="margin-top:6px"><tbody>
+    {% for l in r.logs %}<tr><td style="white-space:nowrap">{{ l.day.strftime('%d.%m.%Y') }}</td><td>{{ KINDS.get(l.kind, l.kind) }}</td><td>{{ l.what or '' }}</td><td>{{ l.by or '' }}</td><td class="r">{{ l.cost|uah if l.cost else '' }}</td></tr>{% endfor %}</tbody></table></details>{% endif %}
+  <details><summary>Змінити дані апарата</summary><div style="margin-top:8px">{{ form(x) }}</div></details>
+</div>
+{% else %}<div class="es-c muted">Апаратів ще немає. Натисніть «Апарати з амортизації», щоб підтягнути наявні, або додайте вручну.</div>{% endfor %}
+
+<details class="es-c" id="es-new"><summary>＋ Новий апарат</summary><div style="margin-top:10px">{{ form(none) }}</div></details>
+{% endblock %}

@@ -1357,6 +1357,40 @@ class TechCardLine(Base):
     product: Mapped["Product"] = relationship()
 
 
+class ServiceDevice(Base):
+    """Техобслуговування: апарат клініки, сервісна компанія й графік ТО (окремо від амортизації — тут і апарати без неї)."""
+    __tablename__ = "service_devices"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(200))
+    asset_id: Mapped[int | None] = mapped_column(Integer, index=True)          # AmortAsset, якщо апарат є в амортизації
+    serial: Mapped[str | None] = mapped_column(String(100))
+    vendor: Mapped[str | None] = mapped_column(String(200))                    # сервісна компанія
+    contact: Mapped[str | None] = mapped_column(String(200))                   # контактна особа / інженер
+    phone: Mapped[str | None] = mapped_column(String(64))
+    email: Mapped[str | None] = mapped_column(String(200))
+    interval_months: Mapped[int | None] = mapped_column(Integer)               # ТО кожні N місяців
+    last_date: Mapped[date | None] = mapped_column(Date)                       # останнє ТО
+    next_date: Mapped[date | None] = mapped_column(Date)                       # наступне (вручну; порожньо — last + interval)
+    warranty_until: Mapped[date | None] = mapped_column(Date)
+    note: Mapped[str | None] = mapped_column(Text)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+
+class DeviceServiceLog(Base):
+    """Запис про ТО / ремонт / повірку апарата."""
+    __tablename__ = "device_service_logs"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    device_id: Mapped[int] = mapped_column(Integer, index=True)
+    day: Mapped[date] = mapped_column(Date, index=True)
+    kind: Mapped[str] = mapped_column(String(20), default="to")                # to | repair | check | other
+    what: Mapped[str | None] = mapped_column(Text)
+    cost: Mapped[float | None] = mapped_column(Float)
+    by: Mapped[str | None] = mapped_column(String(200))                        # хто виконав
+    user_id: Mapped[int | None] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+
 class AmortAsset(Base):
     """Амортизація: апарат (ставка за процедуру) або розхідник з ресурсом (імпульси, хвилини — ставка за одиницю).
     product_id — позиція «Амортизація…» / «маніпула» / «хвилини мотору», що стоїть у техкартах: списання цієї позиції у візиті = нарахування."""

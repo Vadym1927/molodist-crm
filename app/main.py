@@ -357,6 +357,21 @@ async def job_expiry():
         log.warning("expiry notify: %s", e)
 
 
+async def job_device_service():
+    """Техобслуговування апаратів: щодня о 9:20 — власнику, якщо ТО скоро або прострочене."""
+    from .services import device_service as ds, alerts
+    def run():
+        with SessionLocal() as db:
+            msgs = ds.due_alerts(db)
+        if msgs:
+            alerts.send("<b>Техобслуговування апаратів</b>\n\n" + "\n\n".join(msgs)
+                        + f"\n\n<a href=\"{settings.public_url.rstrip('/')}/equipment/service\">Відкрити</a>")
+    try:
+        await asyncio.to_thread(run)
+    except Exception as e:  # noqa: BLE001
+        log.warning("device service: %s", e)
+
+
 async def job_amort():
     """16-го — нарахування за 1–15, 1-го — за 16–кінець минулого місяця; звіт власнику в Telegram."""
     from .services import amort as _am, alerts
@@ -871,6 +886,7 @@ async def lifespan(app: FastAPI):
         sched.add_job(job_tg_notify, "cron", minute="*/5")
         sched.add_job(job_rematch, "date", run_date=datetime.now() + timedelta(seconds=40))   # після оновлення — одразу
         sched.add_job(job_expiry, "cron", hour=9, minute=15)
+        sched.add_job(job_device_service, "cron", hour=9, minute=20)
         sched.add_job(job_site_stats, "cron", hour=9, minute=5)
         sched.add_job(job_loyalty, "cron", hour=9, minute=5)
         sched.add_job(job_reconcile, "cron", hour=9, minute=0)
@@ -4075,23 +4091,41 @@ def hook_test(hid: int, user: User = Depends(require("api")), db: Session = Depe
 @app.get("/access/audit", response_class=HTMLResponse)
 def access_audit(request: Request, user: User = Depends(require("audit")), db: Session = Depends(db_dep)):
     from .services import audit_view as av
-    q = (request.query_params.get("q") or "").strip().lower()
-    who = request.query_params.get("who") or ""
-    stmt = select(AuditLog).order_by(AuditLog.at.desc())
+    from zoneinfo import ZoneInfo
+    qp = request.query_params
+    q = (qp.get("q") or "").strip().lower()
+    who = qp.get("who") or ""
+    blk = (qp.get("area") or "").strip()
+    kyiv, utc = ZoneInfo("Europe/Kyiv"), ZoneInfo("UTC")
+    today = datetime.now(kyiv).date()
+    d_to = _day(qp.get("dt") or "") or today
+    d_from = _day(qp.get("df") or "") or (d_to - timedelta(days=6) if not qp.get("limit") else d_to - timedelta(days=365))
+    if d_from > d_to:
+        d_from, d_to = d_to, d_from
+    lo = datetime.combine(d_from, datetime.min.time(), kyiv).astimezone(utc).replace(tzinfo=None)
+    hi = datetime.combine(d_to + timedelta(days=1), datetime.min.time(), kyiv).astimezone(utc).replace(tzinfo=None)
+    stmt = select(AuditLog).where(AuditLog.at >= lo, AuditLog.at < hi).order_by(AuditLog.at.desc())
     if who.isdigit():
         stmt = stmt.where(AuditLog.user_id == int(who))
-    rows = []
-    for e in db.scalars(stmt.limit(3000 if q else 400)):
+    cap = min(int(qp.get("limit")), 3000) if (qp.get("limit") or "").isdigit() else 1500
+    rows, areas, total = [], {}, 0
+    for e in db.scalars(stmt.limit(20000)):
+        ar = av.area(e.action)
         txt = av.describe(e.action, AUDIT_WORDS)
         det = av.details(e.details)
         ent, url = av.entity(e)
         if q and q not in (txt + " " + e.action + " " + ent + " " + " ".join(f"{a} {b}" for a, b in det)).lower():
             continue
-        rows.append({"e": e, "txt": txt, "det": det, "ent": ent, "url": url})
-        if len(rows) >= 400:
-            break
+        areas[ar] = areas.get(ar, 0) + 1
+        if blk and ar != blk:
+            continue
+        total += 1
+        if len(rows) < cap:
+            rows.append({"e": e, "txt": txt, "det": det, "ent": ent, "url": url, "area": ar,
+                         "day": e.at.replace(tzinfo=utc).astimezone(kyiv).date()})
     users = db.scalars(select(User).order_by(User.name)).all()
-    return render(request, "access.html", tab="audit", log=rows, q=q, who=who, users=users)
+    return render(request, "access.html", tab="audit", log=rows, q=q, who=who, users=users, area=blk, df=d_from, dt_=d_to, today=today,
+                  areas=sorted(areas.items(), key=lambda x: -x[1]), total=total, timedelta=timedelta)
 
 
 @app.get("/api/openapi.json", include_in_schema=False)
@@ -15047,6 +15081,55 @@ def finance_bonuses(request: Request, df: str = "", dt_: str = "", q: str = "", 
 
 
 # ---------------- Амортизація обладнання ----------------
+# ---------------- Техобслуговування апаратів ----------------
+@app.get("/equipment/service", response_class=HTMLResponse)
+def equipment_service(request: Request, user: User = Depends(require("finance|stock")), db: Session = Depends(db_dep)):
+    from .services import device_service as ds
+    return render(request, "equipment_service.html", nav="finance", rows=ds.overview(db), KINDS=ds.KINDS, today=date.today())
+
+
+@app.post("/equipment/service")
+async def equipment_service_save(request: Request, user: User = Depends(require("finance|stock")), db: Session = Depends(db_dep)):
+    from .models import ServiceDevice
+    from .services import device_service as ds
+    f = await request.form()
+    act = str(f.get("action") or "save")
+    if act == "import":
+        n = ds.import_assets(db)
+        return RedirectResponse(_with_msg("/equipment/service", f"Додано апаратів з амортизації: {n}" if n else "Усі апарати з амортизації вже в списку"), 303)
+    did = str(f.get("id") or "")
+    x = db.get(ServiceDevice, int(did)) if did.isdigit() else None
+    if act == "log":
+        if not x:
+            return RedirectResponse(_with_msg("/equipment/service", "Апарат не знайдено", True), 303)
+        ds.add_log(db, x, _day(str(f.get("day") or "")) or date.today(), str(f.get("kind") or "to"), str(f.get("what") or ""),
+                   _num(str(f.get("cost") or "")), str(f.get("by") or ""), user.id)
+        audit(db, "equipment.service_log", "service_device", x.id, user=user, name=x.name, kind=str(f.get("kind") or "to"))
+        return RedirectResponse(_with_msg(f"/equipment/service#d{x.id}", f"Записано: {x.name}"), 303)
+    if act == "archive":
+        if x:
+            x.active = False
+            db.commit()
+            audit(db, "equipment.archive", "service_device", x.id, user=user, name=x.name)
+        return RedirectResponse(_with_msg("/equipment/service", "Апарат прибрано зі списку"), 303)
+    name = " ".join(str(f.get("name") or "").split())[:200]
+    if not name:
+        return RedirectResponse(_with_msg("/equipment/service", "Вкажіть назву апарата", True), 303)
+    if not x:
+        x = ServiceDevice(name=name)
+        db.add(x)
+    x.name = name
+    for k in ("serial", "vendor", "contact", "phone", "email"):
+        setattr(x, k, str(f.get(k) or "").strip()[:200] or None)
+    x.note = str(f.get("note") or "").strip()[:2000] or None
+    iv = str(f.get("interval_months") or "").strip()
+    x.interval_months = int(iv) if iv.isdigit() and 0 < int(iv) <= 120 else None
+    x.last_date, x.next_date, x.warranty_until = (_day(str(f.get(k) or "")) for k in ("last_date", "next_date", "warranty_until"))
+    db.commit()
+    audit(db, "equipment.save", "service_device", x.id, user=user, name=x.name)
+    return RedirectResponse(_with_msg(f"/equipment/service#d{x.id}", f"Збережено: {x.name}"), 303)
+
+
 @app.get("/amort", response_class=HTMLResponse)
 def amort_page(request: Request, year: int = 0, user: User = Depends(require("finance")), db: Session = Depends(db_dep)):
     from .services import amort as am, cashboxes as cbx
