@@ -94,6 +94,10 @@ for _i, _h in enumerate(_LP, 1):
     NO_WM.update({f"lq{_i}-1.webp", f"lq{_i}-2.webp"})
     CROPS[f"lv{_i}.webp"] = (_f, (0.02, 0.10, 0.98, 0.87))        # картка без зайвого фону: «до» і «після» точно в кадрі
     NO_WM.add(f"lv{_i}.webp")
+# головна, картка «Губи»: пара з картки lp5, кадр по губах (ліве коло з упаковкою не потрапляє)
+CROPS["hl-lips-1.webp"] = (f"images/tild{_LP[4]}__photo_2025-04-04_145.jpeg", (0.22, 0.395, 0.70, 0.545))
+CROPS["hl-lips-2.webp"] = (f"images/tild{_LP[4]}__photo_2025-04-04_145.jpeg", (0.22, 0.62, 0.70, 0.80))
+NO_WM.update({"hl-lips-1.webp", "hl-lips-2.webp"})
 CROPS["lp-preps.webp"] = (f"images/tild{_LP[0]}__photo_2025-04-04_145.jpeg", (0.0, 0.06, 0.34, 0.33))   # коло з упаковками препарату
 CROPS["lp-inject.webp"] = ("images/tild3435-3938-4134-b133-643930353461__img_0622.png", (0.0, 0.0, 1.0, 1.0))      # лікар працює в зоні губ
 CROPS["lp-inject2.webp"] = ("images/tild3263-3534-4566-b661-646536643463__photo_2024-06-12_125.jpeg", (0.0, 0.0, 1.0, 1.0))
