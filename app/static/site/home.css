@@ -784,3 +784,6 @@ div.l-promo .btn{flex:none;background:#fff;color:#3B3050}
 .h-cgrid.rich>.h-ccard:last-child:nth-child(4n+1){grid-column:1/-1;grid-template-columns:minmax(0,1fr) minmax(0,3fr);align-items:center}
 .h-cgrid.rich>.h-ccard:last-child:nth-child(4n+1) .h-cb{padding:24px 32px}
 @media (max-width:1000px){.h-cgrid.rich>.h-ccard:last-child:nth-child(odd){grid-column:1/-1;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}}
+.h-cgrid.rich>.h-ccard:last-child:nth-child(4n+2){grid-column:span 3;grid-template-columns:minmax(0,1fr) minmax(0,2fr);align-items:center}
+.h-cgrid.rich>.h-ccard:last-child:nth-child(4n+2) .h-cb{padding:24px 32px}
+@media (max-width:1000px){.h-cgrid.rich>.h-ccard:last-child:nth-child(4n+2){grid-column:auto;display:grid;grid-template-columns:none}.h-cgrid.rich>.h-ccard:last-child:nth-child(4n+2) .h-cb{padding:18px 20px 20px}}

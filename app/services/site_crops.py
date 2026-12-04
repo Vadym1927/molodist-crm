@@ -27,6 +27,7 @@ for _k, _f in (("rz1", "3463-6364-4235-a631-306462386366__img_0546"), ("rz2", "6
     CROPS[f"{_k}-1.webp"] = (_S.format(_f), (0.0, 0.162, 1.0, 0.438))
     CROPS[f"{_k}-2.webp"] = (_S.format(_f), (0.0, 0.446, 1.0, 0.722))
 NO_WM = {"ipl-hero.webp", "ipl-hero2.webp", "rz1-1.webp", "rz1-2.webp", "rz2-1.webp", "rz2-2.webp", "dk1-1.webp", "dk1-2.webp", "laser-cab.webp"}   # на цих уже є знак або він не потрібен
+PAD: set = set()                                     # предметні фото: вписати в квадрат, не обрізаючи
 CROPS["ipl-hero2.webp"] = ("images/tild6439-6134-4335-b739-626562646263__photo_2024-02-15_110.jpeg", (0.0, 0.0, 1.0, 1.0))
 CROPS["laser-cab.webp"] = ("media:laser-2.webp", (0.0, 0.47, 0.355, 0.87))      # кабінет: апарат і столик, без людей
 for _k, _f, _b in (("sk-gig", "3136-6333-4937-a139-393630666666____2023-09-08__141149.png", (0.0, 0.30, 1.0, 0.86)),      # методи на сторінці «якість шкіри»
@@ -110,7 +111,9 @@ CROPS["rf-dev.webp"] = ("images/tild6136-3662-4964-a332-346663343337__13_pure_20
 CROPS["rf-tip.webp"] = ("images/tild3063-3561-4235-b135-643766643333__intensif-png-qkpha4c.png", (0.0, 0.0, 1.0, 1.0))
 NO_WM.add("rf-tip.webp")
 CROPS["rf-hand.webp"] = ("images/tild6339-3530-4935-a534-616163353033__igcq9va4.png", (0.0, 0.0, 1.0, 1.0))
-NO_WM.update({"rf-proc.webp", "rf-dev.webp", "rf-hand.webp"})
+NO_WM.update({"rf-proc.webp", "rf-dev.webp", "rf-hand.webp", "rf-dev2.webp"})
+CROPS["rf-dev2.webp"] = CROPS["rf-dev.webp"]
+PAD.add("rf-dev2.webp")
 CROPS["lp-preps.webp"] = (f"images/tild{_LP[0]}__photo_2025-04-04_145.jpeg", (0.0, 0.06, 0.34, 0.33))   # коло з упаковками препарату
 CROPS["lp-inject.webp"] = ("images/tild3435-3938-4134-b133-643930353461__img_0622.png", (0.0, 0.0, 1.0, 1.0))      # лікар працює в зоні губ
 CROPS["lp-inject2.webp"] = ("images/tild3263-3534-4566-b661-646536643463__photo_2024-06-12_125.jpeg", (0.0, 0.0, 1.0, 1.0))
@@ -169,6 +172,11 @@ def path(name: str) -> Path | None:
     im = im.convert("RGB")
     w, h = im.size
     im = im.crop((int(box[0] * w), int(box[1] * h), int(box[2] * w), int(box[3] * h)))
+    if name in PAD:                                          # предмет на білому тлі — у квадрат з полями, щоб не обрізався
+        side = int(max(im.size) / 0.82)
+        sq = Image.new("RGB", (side, side), (255, 255, 255))
+        sq.paste(im, ((side - im.width) // 2, (side - im.height) // 2))
+        im = sq
     if name in BRIGHT:                                       # темне фото — трохи світліше й тепліше, щоб читалось
         from PIL import ImageEnhance
         im = ImageEnhance.Contrast(ImageEnhance.Brightness(im).enhance(BRIGHT[name])).enhance(0.95)
