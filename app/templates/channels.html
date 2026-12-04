@@ -90,7 +90,8 @@ details.cc-how[open] summary:after{transform:rotate(180deg)}details.cc-how summa
 <div class="cc-pause {{ 'on' if tgb.enabled else '' }}"><div class="t"><b>Telegram акаунт клініки (Telegram Business):</b>
   {% if tgb.enabled %}підключено{% if tgb.account %} — {{ tgb.account }}{% endif %}. Нові повідомлення в особистих чатах потрапляють у «Центр спілкування», нова розмова — звернення «Telegram»{% if tgb.can_reply %}, відповідати можна з CRM{% else %}; відповіді з CRM вимкнено в правах бота{% endif %}.
   {% else %}не підключено. Потрібен Telegram Premium на акаунті клініки: Налаштування → <b>Telegram для бізнесу → Чат-боти</b> → вказати бота CRM{% if tg_bot %} <b>@{{ tg_bot }}</b>{% endif %} → «Усі чати» (крім груп) → увімкнути «Відповідати на повідомлення». Історія до підключення не переноситься.{% endif %}
-  {% if tgb.log %}<div class="hint" style="margin-top:4px">{% for r in tgb.log[:3] %}{{ r.at[8:10] }}.{{ r.at[5:7] }} {{ r.at[11:16] }} — {{ r.note }}{{ '; ' if not loop.last }}{% endfor %}</div>{% endif %}</div></div>
+  {% if tgb.log %}<div class="hint" style="margin-top:4px">{% for r in tgb.log[:3] %}{{ r.at[8:10] }}.{{ r.at[5:7] }} {{ r.at[11:16] }} — {{ r.note }}{{ '; ' if not loop.last }}{% endfor %}</div>{% endif %}</div>
+  <form method="post" action="/settings/channels/tg-business-check"><button class="cc-btn">Перевірити звʼязок</button></form></div>
 <div class="cc-sec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.500-3.300 8-8 9-4.700-1-8-4.500-8-9V6z"/><path d="M8.500 12l2.500 2.500 4.500-5"/></svg>
   <div>Токени та ключі зберігаються зашифрованими. <span>Після збереження не показуються — щоб змінити, введіть нове значення. Порожнє поле — значення з налаштувань сервера.</span></div></div>
 <details class="cc-how"><summary><i>?</i>Як працюють канали?</summary><div class="cc-how-b">

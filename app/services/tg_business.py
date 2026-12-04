@@ -55,6 +55,42 @@ def on_connection(db: Session, conn: dict) -> dict:
     return c
 
 
+def refresh(db: Session, http=None) -> tuple[bool, str]:
+    """Жива перевірка в Telegram: чи працює бот і чи чинне підключення акаунта клініки (оновлює збережений стан)."""
+    from ..config import settings
+    tok = settings.telegram_bot_token
+    if not tok:
+        return False, "Не вказано токен бота CRM"
+    http = http or httpx.Client(timeout=20)
+    c = cfg(db)
+    try:
+        me = http.get(f"https://api.telegram.org/bot{tok}/getMe").json()
+        if not me.get("ok"):
+            return False, f"Бот CRM не відповідає: {me.get('description', 'помилка')}"
+        bot = "@" + str((me.get("result") or {}).get("username") or "")
+        if not c.get("connection_id"):
+            return False, f"Бот {bot} працює, але акаунт клініки його ще не підключав (Telegram для бізнесу → Чат-боти)"
+        js = http.post(f"https://api.telegram.org/bot{tok}/getBusinessConnection",
+                       data={"business_connection_id": c["connection_id"]}).json()
+    except Exception as e:      # noqa: BLE001
+        return False, f"Немає звʼязку з Telegram: {str(e)[:150]}"
+    if not js.get("ok"):
+        c["enabled"] = False
+        _log(c, "перевірка: підключення недійсне — " + str(js.get("description") or "")[:100])
+        save_cfg(db, c)
+        return False, (f"Бот {bot} працює, але підключення акаунта клініки недійсне ({js.get('description')}). "
+                       "У Telegram клініки: Telegram для бізнесу → Чат-боти → прибрати бота й додати знову")
+    was = (c.get("enabled"), c.get("can_reply"))
+    c = on_connection(db, js["result"]) if (bool(js["result"].get("is_enabled")),
+                                            bool((js["result"].get("rights") or {}).get("can_reply", js["result"].get("can_reply")))) != was else c
+    last = db.scalar(select(ChatMessage.at).where(ChatMessage.thread.like(PREFIX + "%")).order_by(ChatMessage.at.desc()).limit(1))
+    tail = f" · останнє повідомлення в CRM: {last:%d.%m %H:%M} (UTC)" if last else " · повідомлень у CRM ще не було"
+    if not c.get("enabled"):
+        return False, (f"Бот {bot} працює, але Telegram повідомляє: бота вимкнено в акаунті клініки. "
+                       "Telegram для бізнесу → Чат-боти → увімкнути / додати бота знову") + tail
+    return True, f"Підключено: {c.get('account') or 'акаунт клініки'} ↔ {bot}" + ("" if c.get("can_reply") else " (лише читання — відповіді вимкнено в правах бота)") + tail
+
+
 def _who(u: dict) -> str:
     nm = " ".join(filter(None, (u.get("first_name"), u.get("last_name")))).strip()
     return (f"@{u['username']}" + (f" · {nm}" if nm else "")) if u.get("username") else (nm or f"Telegram {u.get('id')}")

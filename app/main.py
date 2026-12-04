@@ -914,7 +914,17 @@ async def lifespan(app: FastAPI):
         from .integrations.telegram_bot import make_bot
         bot, dp = make_bot()
         state["bot"] = bot
-        tasks.append(asyncio.create_task(dp.start_polling(bot, handle_signals=False)))
+
+        async def _poll_forever():          # якщо опитування Telegram впаде — підняти знову, а не лишити бота мертвим до перезапуску
+            while True:
+                try:
+                    await dp.start_polling(bot, handle_signals=False)
+                except asyncio.CancelledError:
+                    raise
+                except Exception as e:      # noqa: BLE001
+                    log.warning("telegram polling crashed: %s — перезапуск за 15 с", e)
+                await asyncio.sleep(15)
+        tasks.append(asyncio.create_task(_poll_forever()))
     yield
     for t in tasks:
         t.cancel()
@@ -7039,6 +7049,14 @@ async def viber_webhook(hook: str, request: Request, db: Session = Depends(db_de
         db.rollback()
         vb.log_event(db, "error", type(e).__name__)
     return {"status": 0}
+
+
+@app.post("/settings/channels/tg-business-check")
+def settings_channels_tgb_check(user: User = Depends(require("users")), db: Session = Depends(db_dep)):
+    from .services import tg_business as tb
+    ok, msg = tb.refresh(db)
+    audit(db, "channels.tg_business_check", user=user, op="ok" if ok else "fail")
+    return RedirectResponse(_with_msg("/settings/channels", ("✅ " if ok else "❌ ") + msg, not ok), 303)
 
 
 @app.post("/settings/channels/meta-subscribe")
