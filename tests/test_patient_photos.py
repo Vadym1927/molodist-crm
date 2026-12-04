@@ -34,7 +34,7 @@ def test_library_category_delete():
             ids = [f.id for f in db.query(PatientFile).filter_by(patient_id=pid).order_by(PatientFile.id)]
             assert len(ids) == 2 and {f.category for f in db.query(PatientFile).filter_by(patient_id=pid)} == {"body"}
         page = c.get(f"/patients/{pid}/photos").text
-        assert 'id="cmp"' in page and "Оберіть два фото" in page
+        assert 'id="cmp"' in page and "Лише «до»" in page
         assert "Фото пацієнтка".lower() in c.get("/settings/patient-photos?tab=body").text.lower()
         assert "Фото пацієнтів" in c.get("/settings").text
         c.post("/files/category", data={"ids": [ids[0]], "category": "consent", "back": "/settings/patient-photos?tab=body"})

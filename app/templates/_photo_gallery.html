@@ -4,6 +4,9 @@
 .cmp img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
 .cmp .bar{position:absolute;top:0;bottom:0;height:auto;min-width:0;border-radius:0;overflow:visible;margin:0;left:50%;width:3px;background:#fff;box-shadow:0 0 10px rgba(0,0,0,.4);transform:translateX(-50%)}
 .cmp .bar:after{content:"⟷";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:40px;height:40px;border-radius:50%;background:#fff;display:grid;place-items:center;font-weight:800;color:#333}
+.ph-vw{display:flex;justify-content:center;gap:0;margin-top:10px}.ph-vw button{padding:7px 14px;border:1px solid var(--line);background:#fff;font:600 12.5px var(--sans);cursor:pointer;color:#2A2430}
+.ph-vw button:first-child{border-radius:99px 0 0 99px}.ph-vw button:last-child{border-radius:0 99px 99px 0}.ph-vw button+button{border-left:0}.ph-vw button.on{background:#3B3050;color:#fff;border-color:#3B3050}
+.cmp.one .bar{display:none}.cmp.one{touch-action:auto}
 .cmp .lbl{position:absolute;top:12px;padding:4px 10px;border-radius:8px;background:rgba(0,0,0,.55);color:#fff;font-weight:700;font-size:13px}
 .ph-lay{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:18px;align-items:start}@media(max-width:1000px){.ph-lay{grid-template-columns:1fr}}
 .ph-pick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
@@ -37,9 +40,10 @@
     <div class="ph-slot cur" id="slot-a" onclick="phMode('a')"><span id="sa-img"></span><div><b style="color:#B23B2E">Фото «до»</b><span id="sa-t">натисніть «До» під фото</span></div></div>
     <div class="ph-slot" id="slot-b" onclick="phMode('b')"><span id="sb-img"></span><div><b style="color:#2F7A4C">Фото «після»</b><span id="sb-t">натисніть «Після» під фото</span></div></div>
   </div>
-  <div id="ph-hint" class="ph-hint">Оберіть два фото: одне «До», друге «Після».</div>
+  <div id="ph-hint" class="ph-hint">Оберіть фото «До», «Після» або обидва — одне показується окремо, два порівнюються.</div>
   <div class="cmp" id="cmp" hidden><img id="cmp-b" alt=""><img id="cmp-a" alt="" style="clip-path:inset(0 50% 0 0)">
     <span class="lbl" style="left:12px" id="cmp-la"></span><span class="lbl" style="right:12px" id="cmp-lb"></span><div class="bar" id="cmp-bar"></div></div>
+  <div class="ph-vw" id="ph-vw" hidden><button type="button" data-v="a">Лише «до»</button><button type="button" data-v="ab" class="on">До і після</button><button type="button" data-v="b">Лише «після»</button></div>
   <div class="row" style="justify-content:center;gap:8px;margin-top:10px"><button type="button" class="btn ghost" onclick="phReset()">Скинути вибір</button><button type="button" class="btn ghost" id="ph-swap" onclick="phSwap()" hidden>⇄ Поміняти місцями</button></div>
 </div>
 
@@ -66,7 +70,8 @@
 </div></div>
 <div class="ph-zoom" id="ph-zoom" onclick="this.classList.remove('on')"><img id="ph-zi" alt=""></div>
 <script>(function(){
-  var sel={a:{{ a or 'null' }},b:{{ b or 'null' }}},mode='a';
+  var sel={a:{{ a or 'null' }},b:{{ b or 'null' }}},mode='a',view='ab';
+  document.querySelectorAll('#ph-vw button').forEach(function(b){b.onclick=function(){view=b.dataset.v;draw()}});
   function card(id){return document.querySelector('.ph-t[data-id="'+id+'"]')}
   window.phMode=function(m){mode=m;document.getElementById('slot-a').classList.toggle('cur',m==='a');document.getElementById('slot-b').classList.toggle('cur',m==='b')};
   window.phSet=function(k,id){sel[k]=id;if(k==='a'&&sel.b===id)sel.b=null;if(k==='b'&&sel.a===id)sel.a=null;phMode(k==='a'&&!sel.b?'b':k==='b'&&!sel.a?'a':k);draw()};
@@ -77,14 +82,22 @@
     document.getElementById('s'+k+'-t').textContent=c?c.dataset.d:(k==='a'?'натисніть «До» під фото':'натисніть «Після» під фото');if(!c)sel[k]=null}
   function draw(){slot('a');slot('b');
     document.querySelectorAll('.ph-t').forEach(function(t){var i=+t.dataset.id;t.classList.toggle('is-a',i===sel.a);t.classList.toggle('is-b',i===sel.b)});
-    var ok=sel.a&&sel.b,c=document.getElementById('cmp');c.hidden=!ok;document.getElementById('ph-hint').hidden=!!ok;document.getElementById('ph-swap').hidden=!ok;
-    if(ok){document.getElementById('cmp-a').src='/files/'+sel.a;document.getElementById('cmp-b').src='/files/'+sel.b;
-      document.getElementById('cmp-la').textContent='До · '+card(sel.a).dataset.d;document.getElementById('cmp-lb').textContent='Після · '+card(sel.b).dataset.d;mv(null,50)}
+    var both=sel.a&&sel.b,any=sel.a||sel.b,c=document.getElementById('cmp'),A=document.getElementById('cmp-a'),B=document.getElementById('cmp-b'),
+        la=document.getElementById('cmp-la'),lb=document.getElementById('cmp-lb');
+    /* одне фото вибрано — показуємо його окремо; обидва — порівняння або лише «до» / лише «після» */
+    var v=both?view:(sel.a?'a':'b');if(!both)view='ab';
+    c.hidden=!any;document.getElementById('ph-hint').hidden=!!any;document.getElementById('ph-swap').hidden=!both;
+    document.getElementById('ph-vw').hidden=!both;document.querySelectorAll('#ph-vw button').forEach(function(b){b.classList.toggle('on',b.dataset.v===v)});
+    c.classList.toggle('one',v!=='ab');
+    if(any){if(sel.a)A.src='/files/'+sel.a;if(sel.b)B.src='/files/'+sel.b;
+      A.hidden=v==='b';B.hidden=v==='a';la.hidden=v==='b';lb.hidden=v==='a';
+      if(sel.a)la.textContent='До · '+card(sel.a).dataset.d;if(sel.b)lb.textContent='Після · '+card(sel.b).dataset.d;
+      if(v==='ab')mv(null,50);else A.style.clipPath='none'}
     var u=new URL(location.href);['a','b','msg','err'].forEach(function(k){u.searchParams.delete(k)});if(sel.a)u.searchParams.set('a',sel.a);if(sel.b)u.searchParams.set('b',sel.b);history.replaceState(null,'',u.pathname+u.search+u.hash)}
   var c=document.getElementById('cmp'),d=false;
   function mv(x,pct){var r=c.getBoundingClientRect(),p=pct!=null?pct:Math.max(0,Math.min(100,(x-r.left)/r.width*100));
     document.getElementById('cmp-a').style.clipPath='inset(0 '+(100-p)+'% 0 0)';document.getElementById('cmp-bar').style.left=p+'%'}
-  c.addEventListener('pointerdown',function(e){d=true;c.setPointerCapture(e.pointerId);mv(e.clientX)});c.addEventListener('pointermove',function(e){if(d)mv(e.clientX)});
+  c.addEventListener('pointerdown',function(e){if(c.classList.contains('one'))return;d=true;c.setPointerCapture(e.pointerId);mv(e.clientX)});c.addEventListener('pointermove',function(e){if(d)mv(e.clientX)});
   c.addEventListener('pointerup',function(){d=false});
   document.querySelectorAll('#ph-tabs button').forEach(function(b){b.onclick=function(){document.querySelectorAll('#ph-tabs button').forEach(function(x){x.classList.toggle('on',x===b)});
     var k=b.dataset.c;document.querySelectorAll('.ph-t').forEach(function(t){t.hidden=!!k&&t.dataset.c!==k})}});

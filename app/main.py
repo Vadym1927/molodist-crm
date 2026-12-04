@@ -357,6 +357,18 @@ async def job_expiry():
         log.warning("expiry notify: %s", e)
 
 
+async def job_price_tags():
+    """Цінники: щогодини — якщо змінилась ціна товару на вітрині, адміністраторам задача й Telegram."""
+    from .services import price_tags as pt
+    def run():
+        with SessionLocal() as db:
+            return pt.check(db)
+    try:
+        await asyncio.to_thread(run)
+    except Exception as e:  # noqa: BLE001
+        log.warning("price tags: %s", e)
+
+
 async def job_device_service():
     """Техобслуговування апаратів: щодня о 9:20 — власнику, якщо ТО скоро або прострочене."""
     from .services import device_service as ds, alerts
@@ -887,6 +899,7 @@ async def lifespan(app: FastAPI):
         sched.add_job(job_rematch, "date", run_date=datetime.now() + timedelta(seconds=40))   # після оновлення — одразу
         sched.add_job(job_expiry, "cron", hour=9, minute=15)
         sched.add_job(job_device_service, "cron", hour=9, minute=20)
+        sched.add_job(job_price_tags, "cron", hour="9-20", minute=40)
         sched.add_job(job_site_stats, "cron", hour=9, minute=5)
         sched.add_job(job_loyalty, "cron", hour=9, minute=5)
         sched.add_job(job_reconcile, "cron", hour=9, minute=0)
