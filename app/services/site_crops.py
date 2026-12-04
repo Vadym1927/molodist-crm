@@ -94,6 +94,10 @@ for _i, _h in enumerate(_LP, 1):
     NO_WM.update({f"lq{_i}-1.webp", f"lq{_i}-2.webp"})
     CROPS[f"lv{_i}.webp"] = (_f, (0.02, 0.10, 0.98, 0.87))        # картка без зайвого фону: «до» і «після» точно в кадрі
     NO_WM.add(f"lv{_i}.webp")
+CROPS["lp-preps.webp"] = (f"images/tild{_LP[0]}__photo_2025-04-04_145.jpeg", (0.0, 0.06, 0.34, 0.33))   # коло з упаковками препарату
+CROPS["lp-inject.webp"] = ("images/tild3435-3938-4134-b133-643930353461__img_0622.png", (0.0, 0.0, 1.0, 1.0))      # лікар працює в зоні губ
+CROPS["lp-inject2.webp"] = ("images/tild3263-3534-4566-b661-646536643463__photo_2024-06-12_125.jpeg", (0.0, 0.0, 1.0, 1.0))
+NO_WM.update({"lp-preps.webp"})
 CROPS["lp-hero.webp"] = ("images/tild3264-6662-4965-b533-363864363861__san_5380.jpg", (0.38, 0.0, 0.92, 1.0))
 NO_WM.add("lp-hero.webp")
 CROPS["st-hero-reel.webp"] = ("igreel:strat", (0.0, 0.0, 1.0, 0.62))   # кабінет зі Stratosphere — обкладинка рілса (без субтитрів унизу)
