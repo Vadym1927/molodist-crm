@@ -17,6 +17,8 @@
 .pcc{background:#fff;border:1px solid #ECE7E1;border-radius:20px;padding:14px 18px;margin-bottom:14px}.pcc h3{margin:0 0 10px;font:700 16px var(--sans);text-transform:none;letter-spacing:0;color:#2A2430}
 .flt{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.flt a{padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:var(--card);text-decoration:none;font-size:12.5px;font-weight:600;color:var(--ink)}.flt a.on{background:var(--lavender);border-color:var(--lavender-2);color:var(--classic)}
 .wk{margin-bottom:10px;border:1px solid #ECE7E1;border-radius:16px;overflow:hidden}.wk.cur{border-color:#C9BFE6;box-shadow:0 0 0 3px #F3EFF9}
+.wk-tg{cursor:pointer;user-select:none}.wk-ar{display:inline-block;font-style:normal;transition:transform .15s;color:#5C4B82}
+.wk.shut .wk-ar{transform:rotate(-90deg)}.wk.shut>*:not(.h){display:none}
 .wk .h{display:flex;justify-content:space-between;align-items:center;padding:9px 14px;background:#F8F6FC;font:700 13px var(--sans)}.wk .h span{color:#8a8496;font-weight:600;font-size:12px}
 .wk table{width:100%;border-collapse:collapse;font-size:13px}.wk td{padding:7px 10px;border-top:1px solid #F6F3EF;vertical-align:middle}.wk td.r{text-align:right;white-space:nowrap}
 .wk .inc{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:7px 14px;background:#FBFAF8;border-top:1px solid #F1EDE8;font-size:12.5px;color:#5d5869}
@@ -112,13 +114,14 @@ dialog.cs-d{border:0;border-radius:22px;padding:0;box-shadow:0 30px 80px -30px r
     <table>{% for i in v.overdue %}{{ item_row(i, true) }}{% endfor %}</table></div>{% endif %}
 
   {% for w in v.weeks %}{% if w.rows or (not v.group and not v.status) %}
-  <div class="wk {{ 'cur' if w.current }}" data-week="{{ w.start.isoformat() }}"><div class="h"><span style="color:#2A2430;font-weight:800">{{ w.start.strftime('%d.%m') }} – {{ w.end.strftime('%d.%m') }}{% if w.current %} · цей тиждень{% endif %}</span>
+  <div class="wk {{ 'cur' if w.current }}" data-week="{{ w.start.isoformat() }}"><div class="h wk-tg" title="Натисніть, щоб згорнути або розгорнути тиждень"><span style="color:#2A2430;font-weight:800"><i class="wk-ar">▾</i> {{ w.start.strftime('%d.%m') }} – {{ w.end.strftime('%d.%m') }}{% if w.current %} · цей тиждень{% endif %}</span>
       <span>витрати: план {{ u(w.plan) }} · оплачено {{ u(w.paid) }}{% if w.left %} · <b style="color:#8a5b00">лишилось {{ u(w.left) }}</b>{% endif %} ₴</span></div>
     <div class="inc"><span class="lbl">Прихід</span>
       <span>план <form method="post" action="/finance/calendar/income-plan" class="ip"><input type="hidden" name="week" value="{{ w.start.isoformat() }}"><input name="amount" value="{{ '%d'|format(w.inc_plan) if w.inc_plan else '' }}" placeholder="{{ '%d'|format(w.inc_auto) }}" title="Порожньо — за записами ({{ u(w.inc_auto) }} ₴). Введіть свою суму й Enter." inputmode="numeric" onchange="this.form.submit()"></form>{% if w.inc_manual is not none %}<span class="mini" title="план введено вручну; за записами — {{ u(w.inc_auto) }}">✎</span>{% else %}<span class="mini" title="план = записи в календарі × ціна послуг">за записами</span>{% endif %}</span>
       {% if not w.future %}<span>факт <b class="{{ 'ok' if w.inc_pct and w.inc_pct >= 100 else ('bad' if w.past and w.inc_pct is not none and w.inc_pct < 90 else '') }}">{{ u(w.inc_fact) }}</b>{% if w.inc_pct is not none %} <span class="pct">{{ ('%g'|format(w.inc_pct)).replace('.', ',') }}%</span>{% endif %}</span>
         <span class="mini">{% if w.shifts %}кас закрито {{ w.shifts }} · {{ u(w.shifts_total) }} ₴{% else %}кас ще не закривали{% endif %}</span>{% endif %}
       {% if w.current and w.inc_left %}<span class="mini">ще очікується {{ u(w.inc_left) }}</span>{% endif %}
+      {% if w.inc_fop %}<span class="mini" title="план за записами: лікар → ФОП цього дня (Графік ФОПів)">{% for f, sm in w.inc_fop %}{{ f }} <b style="color:#2A2430">{{ u(sm) }}</b>{{ ' · ' if not loop.last }}{% endfor %}</span>{% endif %}
       <span style="margin-left:auto">{% if w.net_fact is not none %}сальдо факт <b class="{{ 'ok' if w.net_fact >= 0 else 'bad' }}">{{ '+' if w.net_fact > 0 }}{{ u(w.net_fact) }}</b> · {% endif %}план <b class="{{ 'ok' if w.net_plan >= 0 else 'bad' }}">{{ '+' if w.net_plan > 0 }}{{ u(w.net_plan) }}</b></span></div>
     {% set shown = w.rows if v.status == 'skipped' else (w.rows|rejectattr('status', 'equalto', 'skipped')|list) %}{% set hid = (w.rows|length) - (shown|length) %}
     {% if shown %}<table>{% for i in shown %}{{ item_row(i, i.due < v.today) }}{% endfor %}</table>{% elif not hid %}<div class="muted small" style="padding:10px 14px">Платежів немає</div>{% endif %}
@@ -143,6 +146,12 @@ dialog.cs-d{border:0;border-radius:22px;padding:0;box-shadow:0 30px 80px -30px r
     {% for w in v.weeks %}<tr class="{{ 'cur' if w.current }}"><td>{{ w.start.strftime('%d.%m') }}–{{ w.end.strftime('%d.%m') }}</td><td>{{ u(w.inc_plan) }}{% if w.inc_manual is not none %}<span class="mini"> ✎</span>{% endif %}</td>
       <td>{% if w.future %}<span class="mini">—</span>{% else %}<b>{{ u(w.inc_fact) }}</b>{% endif %}</td><td>{% if w.inc_pct is not none %}<span class="{{ 'ok' if w.inc_pct >= 100 else ('bad' if w.past and w.inc_pct < 90 else '') }}">{{ ('%g'|format(w.inc_pct)).replace('.', ',') }}%</span>{% endif %}</td></tr>{% endfor %}
     <tr class="tot"><td>Місяць</td><td>{{ u(v.inc_month.plan) }}</td><td>{{ u(v.inc_month.fact) }}</td><td>{% if v.inc_month.plan %}{{ ('%g'|format((100 * v.inc_month.fact / v.inc_month.plan)|round(1))).replace('.', ',') }}%{% endif %}</td></tr></table>
+    {% set fops = namespace(names=[]) %}{% for w in v.weeks %}{% for f, sm in w.inc_fop %}{% if f not in fops.names %}{% set fops.names = fops.names + [f] %}{% endif %}{% endfor %}{% endfor %}
+    {% if fops.names %}<h3 style="margin-top:14px">План приходу по ФОП</h3>
+    <table class="iw"><tr><th>Тиждень</th>{% for f in fops.names %}<th>{{ f|replace('ФОП ', '') }}</th>{% endfor %}</tr>
+    {% for w in v.weeks %}{% set m = dict(w.inc_fop) %}<tr class="{{ 'cur' if w.current }}"><td>{{ w.start.strftime('%d.%m') }}–{{ w.end.strftime('%d.%m') }}</td>{% for f in fops.names %}<td>{{ u(m.get(f, 0)) if m.get(f) else '—' }}</td>{% endfor %}</tr>{% endfor %}
+    <tr class="tot"><td>Разом</td>{% for f in fops.names %}{% set t = namespace(s=0) %}{% for w in v.weeks %}{% set t.s = t.s + dict(w.inc_fop).get(f, 0) %}{% endfor %}<td>{{ u(t.s) }}</td>{% endfor %}</tr></table>
+    <div class="mini" style="margin-top:6px">За записами в календарі: лікар → ФОП цього дня («Графік ФОПів»). Сума, введена вручну в рядку тижня, сюди не розкладається.</div>{% endif %}
     <div class="mini" style="margin-top:8px">План — записи в календарі × ціна послуг (або ваша сума — впишіть у рядку тижня). Факт — гроші, що надійшли в каси за тиждень (чеки й надходження журналу), видно по мірі закриття кас. Щоранку о 9:00 власнику в Telegram — що платити сьогодні й що прострочено.</div></div>
 </div>
 </div>
@@ -214,6 +223,12 @@ dialog.cs-d{border:0;border-radius:22px;padding:0;box-shadow:0 30px 80px -30px r
       <td style="text-align:center"><input type="checkbox" form="pf0" name="needs_approval" value="1"></td>
       <td><button class="btn" form="pf0" style="height:30px;padding:0 12px;font-size:12px">Додати</button></td></tr>
     </table></div></dialog>
+<script>/* згорнути / розгорнути тиждень — памʼятається в цьому браузері */
+(function(){var K='pc_shut',st={};try{st=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){}
+  document.querySelectorAll('.wk[data-week]').forEach(function(w){var k=w.dataset.week;if(st[k])w.classList.add('shut');
+    w.querySelector('.wk-tg').addEventListener('click',function(e){if(e.target.closest('a,button,input,form'))return;w.classList.toggle('shut');
+      if(w.classList.contains('shut'))st[k]=1;else delete st[k];try{localStorage.setItem(K,JSON.stringify(st))}catch(e){}})})})();
+</script>
 <script>
 function pcMove(id, due){if(!due)return;const f=document.createElement('form');f.method='post';f.action='/finance/calendar/item/'+id+'/move';const i=document.createElement('input');i.name='due';i.value=due;f.appendChild(i);document.body.appendChild(f);f.submit()}
 (function(){let drag=null;

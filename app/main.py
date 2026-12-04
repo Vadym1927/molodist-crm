@@ -14133,12 +14133,25 @@ async def paycal_item_act(iid: int, act: str, request: Request, user: User = Dep
         nm = " ".join(str(f.get("name") or "").split())[:200]
         if nm:
             it.name = nm
+        old_amt = it.amount
         it.amount = _num(str(f.get("amount") or ""))
         d = _day(str(f.get("due") or ""))
         if d:
             it.due = d
         it.note = str(f.get("note") or "").strip()[:300] or None
         msg = f"Змінено: {it.name}"
+        # регулярний платіж: виправили суму один раз — вона стає сумою шаблону й усіх наступних неоплачених місяців
+        if it.plan_id and it.amount and abs(float(it.amount) - float(old_amt or 0)) > 0.005:
+            from .models import PayPlan
+            pl = db.get(PayPlan, it.plan_id)
+            if pl and pl.amount is not None:
+                pl.amount = it.amount
+                n_next = 0
+                for nx in db.scalars(select(PayItem).where(PayItem.plan_id == it.plan_id, PayItem.due > it.due,
+                                                          PayItem.status.in_(("planned", "approved")))):
+                    nx.amount = it.amount
+                    n_next += 1
+                msg += " · нова сума збережена й для наступних місяців"
     elif act == "copy":
         d = _day(str(f.get("due") or "")) or it.due
         nm = " ".join(str(f.get("name") or "").split())[:200] or it.name

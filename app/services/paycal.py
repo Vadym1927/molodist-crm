@@ -375,6 +375,8 @@ def month_view(db: Session, y: int, m: int, group: str = "", status: str = "", t
     w0 = first - timedelta(days=first.weekday())
     w_end = last + timedelta(days=6 - last.weekday())
     exp_all = expected_income(db, w0, w_end)["by_day"]                  # записи × ціна — план приходу (усі дні тижня, й минулі)
+    from . import fop_schedule as _fs
+    fop_all = _fs.forecast(db, w0, w_end)["by_day"]                     # той самий план, розкладений по ФОП (лікар → ФОП цього дня)
     fact_all = income_fact(db, w0, min(w_end, today))
     shifts_all = shifts_by_day(db, w0, min(w_end, today))
     manual = income_plans(db)
@@ -390,7 +392,12 @@ def month_view(db: Session, y: int, m: int, group: str = "", status: str = "", t
         sh_n = sum(shifts_all.get(x, {}).get("n", 0) for x in days)
         sh_t = round(sum(shifts_all.get(x, {}).get("total", 0.0) for x in days), 2)
         inc_plan = man if man is not None else auto
+        by_fop: dict[str, float] = defaultdict(float)
+        for x in days:
+            for fp, sm in (fop_all.get(x) or {}).items():
+                by_fop[fp or "ФОП не визначено"] += sm
         weeks.append({"start": d, "end": e, "rows": wk_items,
+                      "inc_fop": sorted(((k, round(v_, 2)) for k, v_ in by_fop.items() if v_), key=lambda t: (t[0] == "ФОП не визначено", t[0])),
                       "plan": round(sum(float(i.amount or 0) for i in wk_items if i.status != "skipped"), 2),
                       "paid": round(sum(float(i.amount_fact or i.amount or 0) for i in wk_items if i.status == "paid"), 2),
                       "left": round(sum(float(i.amount or 0) for i in wk_items if i.status in ("planned", "approved")), 2),
