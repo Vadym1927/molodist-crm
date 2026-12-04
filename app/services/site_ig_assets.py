@@ -36,6 +36,9 @@ TOPICS = {"akne": {"reel": r"чотири фактор|4 фактор", "reel2":
           # сторінка BEAUTY PLAN (/beauty-plan): рілс Дарʼї про власний план (власник 03.12), замість рілса з головної
           # сторінка «Видалення родимок»: відео за кодом (власник 03.12)
           "moles": {"reel": r"(?!x)x", "reel_code": "C6Ou4lItzvm", "reel_owner": "dr.darya_kolgan", "posts": r"(?!x)x", "ba": r"(?!x)x"},
+          # сторінка «Контурна пластика губ»: два відео за кодами (власник 04.12)
+          "lips": {"reel": r"(?!x)x", "reel_code": "Dd_hBCLQYEx", "posts": r"(?!x)x", "ba": r"(?!x)x"},
+          "lips2": {"reel": r"(?!x)x", "reel_code": "DTyZqaBDEbQ", "posts": r"(?!x)x", "ba": r"(?!x)x"},
           "bpl": {"reel": r"(?!x)x", "reel_code": "DgcwsS-T5UK", "reel_owner": "dr.darya_kolgan", "posts": r"(?!x)x", "ba": r"(?!x)x"}}
 
 

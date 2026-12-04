@@ -1137,7 +1137,13 @@ LIPS = {
     "slug": "konturna-plastyka-gub-kyiv",              # та сама адреса, що й на Tilda; konturna-plastyka-hub і гіалуронідаза — 301 сюди
     "key": "lips",
     "topic": "Контурна пластика губ",
-    "order": ["lhero", "facts", "pain", "about", "cases", "process", "procs", "consult", "ldoctor", "reviews", "booking", "insta", "faq", "contacts"],
+    "order": ["lhero", "facts", "pain", "about", "reel", "cases", "reel2", "process", "procs", "consult", "ldoctor", "reviews", "booking", "insta", "faq", "contacts"],
+    "reel_tx": {"eyebrow": "Відео з MOLODIST", "title": "Контурна пластика губ без «перекаченості»",
+                "text": "Як проходить процедура і який вигляд мають губи одразу після: гармонійна форма, природний обʼєм, чіткий контур.",
+                "ratio": "9/16"},
+    "reel2_key": "lips2",
+    "reel2_tx": {"eyebrow": "Результат пацієнтки", "title": "Природна естетика губ",
+                 "text": "Акуратний обʼєм і зволожений, доглянутий вигляд — після однієї процедури.", "btn": "Записатися"},
     "seo": {"title": "Контурна пластика губ у Києві — природний результат, ціни | MOLODIST",
             "desc": "Контурна пластика губ у лікаря: обʼєм, чіткий контур і симетрія без «перебору». Видалення й корекція філера "
                     "гіалуронідазою. Сертифіковані препарати, фото до і після, ціни. Київ.",
