@@ -54,4 +54,9 @@
 </div>
 {% if st.recent %}<div class="card" style="max-width:820px;margin-top:14px"><b>Останні дії бота (30 днів)</b>
   <table class="small" style="width:100%;margin-top:8px">{% for a in st.recent %}<tr><td class="muted">{{ a.at|local|dt('%d.%m %H:%M') }}</td><td>{{ a.action }}</td><td>{% if a.entity == 'patient' and a.entity_id %}<a href="/patients/{{ a.entity_id }}">картка</a>{% endif %}</td></tr>{% endfor %}</table></div>{% endif %}
+<form method="post" action="/settings/care-bot/import-links" class="card" style="display:grid;gap:8px;max-width:820px;margin-top:14px">
+  <div><b>Привʼязати підписників бота до карток</b><div class="small muted">Для тих, хто авторизувався в боті раніше. Вставте рядки з аркуша «Users» таблиці бота: Telegram ID, username, імʼя, телефон (можна прямо скопіювати стовпці з Google-таблиці). Привʼязуємо за телефоном до наявних карток; нових карток не створюємо.</div></div>
+  <textarea name="rows" rows="5" placeholder="260248364&#9;VBond88&#9;Vadym Bondar&#9;380731247400" required></textarea>
+  <div><button class="btn ghost">Привʼязати</button></div>
+</form>
 {% endblock %}

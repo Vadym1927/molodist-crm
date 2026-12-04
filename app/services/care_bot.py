@@ -517,3 +517,43 @@ def reminder_info(a) -> list[str]:
         ch = CH_NAMES.get(a.bot_2h_ch or "", a.bot_2h_ch or "")
         out.append(f"за 2 години — {'надіслано' if a.bot_2h_ch else 'спроба'} {loc(a.bot_2h_at)}" + (f" ({ch})" if ch else " — не доставлено"))
     return out
+
+
+def import_links(db: Session, text: str) -> dict:
+    """Масова привʼязка підписників бота до карток: рядки «Telegram ID; username; імʼя; телефон» (таб, ; або кома).
+    Привʼязуємо лише до наявних карток за телефоном (останні 9 цифр); нових карток не створюємо."""
+    import re
+    from ..integrations.messaging import normalize_phone
+    by_tail: dict[str, Patient] = {}
+    for p in db.scalars(select(Patient).where(Patient.phone.is_not(None))):
+        ph = normalize_phone(p.phone or "")
+        if ph:
+            by_tail.setdefault(ph[-9:], p)
+    res = {"linked": [], "same": 0, "no_card": [], "no_phone": [], "bad": 0}
+    for line in (text or "").splitlines():
+        sep = "\t" if "\t" in line else (";" if ";" in line else ",")
+        parts = [x.strip() for x in line.split(sep)]
+        if not parts or not re.fullmatch(r"\d{5,15}", parts[0] or ""):
+            res["bad"] += bool(line.strip())
+            continue
+        chat, user = parts[0], (parts[1] if len(parts) > 1 else "").lstrip("@") or None
+        name = (parts[2] if len(parts) > 2 else "") or ""
+        phone = normalize_phone(parts[3] if len(parts) > 3 else "")
+        if not phone:
+            res["no_phone"].append(name or chat)
+            continue
+        p = by_tail.get(phone[-9:])
+        if not p:
+            res["no_card"].append(f"{name or chat} · …{phone[-4:]}")
+            continue
+        if p.telegram_chat_id == chat:
+            res["same"] += 1
+            continue
+        for other in db.scalars(select(Patient).where(Patient.telegram_chat_id == chat, Patient.id != p.id)):
+            other.telegram_chat_id = None
+        p.telegram_chat_id, p.telegram_linked_at = chat, datetime.utcnow()
+        if user:
+            p.telegram_username = user
+        res["linked"].append(p.full_name)
+    db.commit()
+    return res
